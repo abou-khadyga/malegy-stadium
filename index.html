@@ -403,6 +403,18 @@ table.data tr:last-child td{border-bottom:none}
     if (p.length !== 3) return s;
     return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1];
   }
+  /** تاريخ ووقت مقروء بالعربي: بيقبل ISO أو Date.toString() أو Date */
+  function fmtDateTime(v) {
+    if (!v) return '—';
+    var d = (v instanceof Date) ? v : new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    var s = todayStr(d);
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return fmtDate(s) + ' — ' + h12 + ':' + pad(m) + ' ' + ap;
+  }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
@@ -917,7 +929,7 @@ table.data tr:last-child td{border-bottom:none}
   /* ---------------- تصدير للوحدات التانية ---------------- */
   window.APP = {
     S: S, apiCall: apiCall, busy: busy, toast: toast, fail: fail, modal: modal, closeModal: closeModal,
-    confirmBox: confirmBox, esc: esc, money: money, hours: hours, num: num, fmtDate: fmtDate, fmtShort: fmtShort,
+    confirmBox: confirmBox, esc: esc, money: money, hours: hours, num: num, fmtDate: fmtDate, fmtShort: fmtShort, fmtDateTime: fmtDateTime,
     dayName: dayName, todayStr: todayStr, addDaysStr: addDaysStr, uuid: uuid, debounce: debounce,
     go: go, printHTML: printHTML, csvDownload: csvDownload, stat: stat, statusBadge: statusBadge,
     payBadge: payBadge, bookingItem: bookingItem, DAYS: DAYS, MONTHS: MONTHS, pad: pad,
@@ -959,8 +971,8 @@ table.data tr:last-child td{border-bottom:none}
 
   window.viewBookings = function (params) {
     if (!F.loaded) {
-      F.from = A.addDaysStr(A.todayStr(), -30);
-      F.to = A.addDaysStr(A.todayStr(), 60);
+      F.from = A.todayStr();
+      F.to = A.todayStr();
       F.loaded = true;
     }
     if (params && params.status) F.status = params.status;
@@ -1369,7 +1381,7 @@ table.data tr:last-child td{border-bottom:none}
         '<div class="kv"><span class="k">طريقة الدفع</span><span class="v">' + esc(b.payMethod || '—') + '</span></div>' +
         (b.notes ? '<div class="kv"><span class="k">ملاحظات</span><span class="v" style="font-weight:500">' + esc(b.notes) + '</span></div>' : '') +
         (b.cancelReason ? '<div class="kv"><span class="k">سبب الإلغاء</span><span class="v" style="color:#b91c1c">' + esc(b.cancelReason) + '</span></div>' : '') +
-        '<div class="kv"><span class="k">أُنشئ</span><span class="v" style="font-weight:500;font-size:11.5px">' + esc(b.createdAt) + ' — ' + esc(b.createdBy) + '</span></div>';
+        '<div class="kv"><span class="k">أُنشئ</span><span class="v" style="font-weight:500;font-size:11.5px">' + esc(A.fmtDateTime(b.createdAt)) + ' — ' + esc(b.createdBy) + '</span></div>';
 
       if (b.status === ST_APOLOGY) {
         body += '<div class="notice warn" style="margin-top:12px"><span>🙏</span><div>' +
@@ -2396,7 +2408,7 @@ table.data tr:last-child td{border-bottom:none}
 
   <script>
     /* رابط الخادم (Apps Script Web App) — لا يحتوي أي أسرار */
-    window.API_URL = "https://script.google.com/macros/s/AKfycbwoRKJLrkPPGQN9XsjzUMF7t7oA35Ww_WNL85N48ZlZ3dxDckonOHm3ICHgou0qJMamLw/exec";
+    window.API_URL = "https://script.google.com/macros/s/AKfycbySZSmr1gAqN5sLfwYagWEFOKNHkvDUs7XB5UQyBBCDGaees6DeuBWDjM-M5kgSM00HVw/exec";
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js').catch(function () {});
