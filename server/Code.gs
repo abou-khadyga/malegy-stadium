@@ -275,7 +275,34 @@ function sheet_(key) {
     sh = ss.insertSheet(def.sheet);
     initSheet_(key, sh);
   }
+  ensureTextCols_(key, sh);
   return sh;
+}
+
+/**
+ * الأعمدة اللي لازم تفضل نص في الشيت (زي الهاتف) — بيتظبط تنسيقها '@'
+ * عشان الأرقام اللي بتبدأ بصفر (01000000000) ما تتحولش لرقم ويضيع الصفر.
+ */
+/** يرجّع صفر الموبايل اللي ضاع لو الرقم اتخزن كرقم في الشيت (10 أرقام تبدأ بـ1) */
+function fixPhone_(v) {
+  var s = String(v);
+  if (/^1\d{9}$/.test(s)) return '0' + s;
+  return s;
+}
+
+var TEXT_COLS = { phone: true, whatsapp: true };
+var TEXT_DONE = {};
+function ensureTextCols_(key, sh) {
+  if (TEXT_DONE[key]) return;
+  TEXT_DONE[key] = true;
+  try {
+    var cols = sheetDef_(key).cols;
+    var rows = Math.max(sh.getMaxRows(), 2);
+    for (var i = 0; i < cols.length; i++) {
+      if (!TEXT_COLS[cols[i][0]]) continue;
+      sh.getRange(2, i + 1, rows - 1, 1).setNumberFormat('@');
+    }
+  } catch (e) {}
 }
 
 function initSheet_(key, sh) {
@@ -314,6 +341,7 @@ function readRows_(key) {
     for (var c = 0; c < keys.length; c++) {
       var v = row[c];
       if (v !== '' && v !== null && v !== undefined) empty = false;
+      if (keys[c] === 'phone' && typeof v === 'number') v = fixPhone_(v);
       o[keys[c]] = v;
     }
     if (!empty) out.push(o);
