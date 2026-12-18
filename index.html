@@ -861,13 +861,14 @@ table.data tr:last-child td{border-bottom:none}
         '<span>🟢 متاح</span><span>🔵 محجوز</span><span>🟡 مبدئي</span><span>🟠 اعتذار (معروضة)</span><span>🔁 ثابت أسبوعي</span><span>⚪ مغلق</span></div>';
       h += '</div>';
 
-      if (d.bookings.length) {
-        window.__dayBookings = d.bookings;
+      var dayBk = (d.bookings || []).filter(function (b) { return b.status !== 'ملغي'; });
+      if (dayBk.length) {
+        window.__dayBookings = dayBk;
         h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
           '<h3 style="margin:0">حجوزات اليوم</h3>' +
           '<button class="btn ghost sm" data-act="wa-all">تذكير كل حجوزات اليوم</button></div>' +
           '<div class="list" style="margin-top:10px">' +
-          d.bookings.map(bookingItem).join('') + '</div></div>';
+          dayBk.map(bookingItem).join('') + '</div></div>';
       } else {
         window.__dayBookings = [];
       }
