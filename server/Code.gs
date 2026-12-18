@@ -341,7 +341,7 @@ function readRows_(key) {
     for (var c = 0; c < keys.length; c++) {
       var v = row[c];
       if (v !== '' && v !== null && v !== undefined) empty = false;
-      if (keys[c] === 'phone' && typeof v === 'number') v = fixPhone_(v);
+      if (keys[c] === 'phone' && v !== '' && v !== null && v !== undefined) v = fixPhone_(v);
       o[keys[c]] = v;
     }
     if (!empty) out.push(o);
@@ -373,8 +373,25 @@ function rowToArray_(key, obj) {
 function appendRow_(key, obj) {
   var sh = sheet_(key);
   sh.appendRow(rowToArray_(key, obj));
+  var row = sh.getLastRow();
+  forceTextCols_(key, sh, row, obj);
   invalidate_(key);
-  return sh.getLastRow();
+  return row;
+}
+
+/** يضمن إن أعمدة زي الهاتف تتخزن نص بصفرها اللي في الأول */
+function forceTextCols_(key, sh, row, obj) {
+  try {
+    var cols = sheetDef_(key).cols;
+    for (var i = 0; i < cols.length; i++) {
+      if (!TEXT_COLS[cols[i][0]]) continue;
+      var v = obj ? obj[cols[i][0]] : '';
+      if (v === undefined || v === null || v === '') continue;
+      var cell = sh.getRange(row, i + 1);
+      cell.setNumberFormat('@');
+      cell.setValue(String(v));
+    }
+  } catch (e) {}
 }
 
 /** تعديل صف موجود: يدمج القيم الجديدة مع القديمة */
@@ -386,6 +403,7 @@ function updateRow_(key, rowIndex, patch) {
   for (var i = 0; i < keys.length; i++) merged[keys[i]] = current[i];
   for (var k in patch) if (patch.hasOwnProperty(k)) merged[k] = patch[k];
   sh.getRange(rowIndex, 1, 1, keys.length).setValues([rowToArray_(key, merged)]);
+  forceTextCols_(key, sh, rowIndex, merged);
   invalidate_(key);
   return merged;
 }
