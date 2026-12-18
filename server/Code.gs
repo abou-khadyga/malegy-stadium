@@ -2906,11 +2906,51 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** نفس مسار doPost (بعض الأدوات تستخدم POST) */
+/**
+ * POST: المسار الأساسي للواجهة المستضافة على GitHub Pages.
+ * الواجهة تبعت body من نوع text/plain فيه JSON: {action, token, payload}
+ * (text/plain مقصود عشان الطلب يبقى "simple request" وما يحصلش preflight/CORS).
+ * كمان بندعم form-encoded والـJSONP كخطة بديلة.
+ */
 function doPost(e) {
   var p = (e && e.parameter) || {};
   if (p.api === '1') return handleJsonp_(p);
-  return doGet(e);
+
+  var action = p.action || '';
+  var token = p.token || '';
+  var payload = {};
+  if (p.payload) {
+    try { payload = JSON.parse(p.payload); } catch (err) { payload = {}; }
+  }
+
+  var raw = (e && e.postData && e.postData.contents) || '';
+  if (raw) {
+    var body = null;
+    try { body = JSON.parse(raw); } catch (err) { body = null; }
+    if (body && typeof body === 'object') {
+      if (body.action) action = String(body.action);
+      if (body.token) token = String(body.token);
+      if (body.payload && typeof body.payload === 'object') payload = body.payload;
+    }
+  }
+
+  if (!action) return doGet(e);
+  return jsonOut_(runApi_(action, token, payload));
+}
+
+/** ينفذ الطلب ويرجع الرد، وبيحوّل أي خطأ لرد JSON مفهوم */
+function runApi_(action, token, payload) {
+  try {
+    return api(action, token, payload);
+  } catch (err) {
+    return fail_('ERROR', (err && err.message) || 'تعذر تنفيذ الطلب');
+  }
+}
+
+/** رد JSON عادي */
+function jsonOut_(result) {
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 /**
@@ -2925,13 +2965,7 @@ function handleJsonp_(p) {
   if (p.payload) {
     try { payload = JSON.parse(p.payload); } catch (err) { payload = {}; }
   }
-  var result;
-  try {
-    result = api(action, token, payload);
-  } catch (err) {
-    result = fail_('ERROR', 'تعذر تنفيذ الطلب');
-  }
-  var body = JSON.stringify(result);
+  var body = JSON.stringify(runApi_(action, token, payload));
   if (callback && /^[A-Za-z0-9_.]+$/.test(callback)) {
     return ContentService.createTextOutput(callback + '(' + body + ');')
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
