@@ -321,6 +321,7 @@ table.data tr:last-child td{border-bottom:none}
       <h1 id="brand">ملعب المليجي لكرة القدم</h1>
       <span id="brand-sub">نظام إدارة الحجوزات والساعات والإيرادات</span>
     </div>
+    <button class="btn ghost sm" id="install-btn" style="display:none;margin-inline-end:8px;background:#fff;color:#14532d" title="تثبيت التطبيق">⬇️ تثبيت</button>
     <button class="user-chip" id="user-chip" title="الحساب">
       <span id="user-name">—</span>
       <span style="opacity:.7">▾</span>
@@ -403,6 +404,59 @@ table.data tr:last-child td{border-bottom:none}
     if (p.length !== 3) return s;
     return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1];
   }
+  /* ---------------- تثبيت التطبيق (PWA) ---------------- */
+  var INSTALL_EVENT = null;
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var IS_STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  function initInstall() {
+    var btn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      INSTALL_EVENT = e;
+      if (btn) btn.style.display = '';
+      try { localStorage.setItem('malegy_installable', '1'); } catch (err) {}
+    });
+    window.addEventListener('appinstalled', function () {
+      INSTALL_EVENT = null;
+      if (btn) btn.style.display = 'none';
+      try { localStorage.removeItem('malegy_installable'); } catch (err) {}
+      toast('تم تثبيت التطبيق على جهازك', 'ok');
+    });
+    try { if (localStorage.getItem('malegy_installable') === '1' && btn) btn.style.display = ''; } catch (err) {}
+    if (btn) btn.addEventListener('click', promptInstall);
+  }
+
+  function installHelpHtml() {
+    if (IS_STANDALONE) {
+      return '<div class="notice ok"><span>✅</span><div>التطبيق متثبت بالفعل على الجهاز ده.</div></div>';
+    }
+    if (IS_IOS) {
+      return '<div><div class="kv"><span class="k">١</span><span class="v">افتح التطبيق من سفاري (مش من واتساب أو فيسبوك)</span></div>' +
+        '<div class="kv"><span class="k">٢</span><span class="v">دوس زرار المشاركة (المربع اللي فيه سهم طالع) في تحت</span></div>' +
+        '<div class="kv"><span class="k">٣</span><span class="v">اختار «إضافة إلى الشاشة الرئيسية»</span></div>' +
+        '<div class="kv"><span class="k">٤</span><span class="v">دوس «إضافة» — هيظهر أيقونة ملعب المليجي على شاشتك</span></div></div>';
+    }
+    return '<div><div class="kv"><span class="k">١</span><span class="v">افتح اللينك من كروم (مش من واتساب أو فيسبوك)</span></div>' +
+      '<div class="kv"><span class="k">٢</span><span class="v">دوس على النقط التلاتة ⋮ فوق على اليمين</span></div>' +
+      '<div class="kv"><span class="k">٣</span><span class="v">اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</span></div>' +
+      '<div class="kv"><span class="k">٤</span><span class="v">دوس «تثبيت» — هيظهر أيقونة ملعب المليجي زي أي تطبيق</span></div>' +
+      '<div class="notice info" style="margin-top:10px"><span>ℹ️</span><div>لو مش لاقي «تثبيت التطبيق» في القائمة، استخدم «إضافة إلى الشاشة الرئيسية» — نفس النتيجة.</div></div></div>';
+  }
+
+  function promptInstall() {
+    if (INSTALL_EVENT) {
+      INSTALL_EVENT.prompt();
+      var ev = INSTALL_EVENT;
+      INSTALL_EVENT = null;
+      try { ev.userChoice.then(function (c) { if (c && c.outcome === 'accepted') toast('تمام، جاري التثبيت', 'ok'); }); } catch (e) {}
+      return;
+    }
+    modal('تثبيت التطبيق على الموبايل', installHelpHtml(), '<button class="btn ghost" data-close2="1">تمام</button>');
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) { if (e.target.closest('[data-close2]')) closeModal(); });
+  }
+
   /* ---------------- تذكير واتساب ---------------- */
   /** يحوّل رقم الموبايل لصيغة دولية للواتساب: 01xxxxxxxxx ← 201xxxxxxxxx */
   function waNumber(phone) {
@@ -965,6 +1019,7 @@ table.data tr:last-child td{border-bottom:none}
     if (act === 'wa-all') { openWaList(); return; }
     if (act === 'close-slot') { openClosureModal(d.date); return; }
     if (act === 'logout') { logout(); return; }
+    if (act === 'install') { closeModal(); promptInstall(); return; }
     if (act === 'refresh') { render(); return; }
     if (typeof window.__act === 'function') window.__act(act, el);
   }
@@ -986,13 +1041,14 @@ table.data tr:last-child td{border-bottom:none}
         '<div class="kv"><span class="k">الاسم</span><span class="v">' + esc(S.user ? S.user.name : '') + '</span></div>' +
         '<div class="kv"><span class="k">اسم المستخدم</span><span class="v">' + esc(S.user ? S.user.username : '') + '</span></div>' +
         '<div class="kv"><span class="k">الدور</span><span class="v">' + (S.user && S.user.role === 'owner' ? 'مالك الملعب' : 'مسؤول حجوزات') + '</span></div>',
-        '<button class="btn ghost" data-close2="1">إغلاق</button><button class="btn danger" data-act="logout">تسجيل الخروج</button>');
+        '<button class="btn ghost" data-close2="1">إغلاق</button><button class="btn soft" data-act="install">تثبيت التطبيق</button><button class="btn danger" data-act="logout">تسجيل الخروج</button>');
       $('#modal-root').addEventListener('click', function (e) {
         if (e.target.closest('[data-close2]')) closeModal();
       });
     });
     document.getElementById('view').addEventListener('click', onViewClick);
     window.addEventListener('hashchange', render);
+    initInstall();
 
     var saved = null;
     try { saved = localStorage.getItem('malegy_token'); } catch (e) {}
@@ -1016,7 +1072,7 @@ table.data tr:last-child td{border-bottom:none}
     dayName: dayName, todayStr: todayStr, addDaysStr: addDaysStr, uuid: uuid, debounce: debounce,
     go: go, printHTML: printHTML, csvDownload: csvDownload, stat: stat, statusBadge: statusBadge,
     payBadge: payBadge, bookingItem: bookingItem, DAYS: DAYS, MONTHS: MONTHS, pad: pad,
-    render: render, loadSettings: loadSettings
+    render: render, loadSettings: loadSettings, promptInstall: promptInstall, IS_STANDALONE: IS_STANDALONE
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
