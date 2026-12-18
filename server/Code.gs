@@ -3047,8 +3047,11 @@ function api(action, token, payload) {
     var route = API_ROUTES[action];
     if (!route) return fail_('UNKNOWN_ACTION', 'عملية غير معروفة');
 
-    var ready = ensureSetup_();
-    if (!ready.ok) return fail_('NOT_SETUP', ready.message);
+    // التهيئة الأولى (setup) لازم تشتغل قبل ما يكون فيه مستخدمين
+    if (action !== 'setup') {
+      var ready = ensureSetup_();
+      if (!ready.ok) return fail_('NOT_SETUP', ready.message);
+    }
 
     payload = payload || {};
     var user = null;
