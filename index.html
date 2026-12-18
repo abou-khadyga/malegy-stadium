@@ -285,6 +285,24 @@ table.data tr:last-child td{border-bottom:none}
   #print-area th,#print-area td{border:1px solid #999;padding:6px;text-align:right;font-size:12px}
   #print-area .sig{margin-top:26px;display:flex;justify-content:space-between;font-size:12px}
 }
+
+/* شاشة مباريات اليوم */
+.matches{display:flex;flex-direction:column;gap:10px}
+.match{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05);cursor:pointer}
+.match:active{transform:scale(.995)}
+.m-time{min-width:74px;text-align:center;background:#f0fdf4;border:1px solid #dcfce7;border-radius:12px;padding:6px 4px}
+.m-from{font-weight:900;font-size:20px;color:#14532d;line-height:1.1}
+.m-to{font-size:12px;color:#64748b;direction:ltr}
+.m-body{flex:1;min-width:0}
+.m-team{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:11px}
+.m-cust{color:#64748b}
+.m-side{text-align:left;min-width:88px}
+.m-rem{font-weight:900;font-size:15px}
+.m-remlbl{font-size:10px;color:#94a3b8}
+.m-wa{margin-top:4px;font-size:11px;padding:4px 8px}
+@media(max-width:400px){.m-from{font-size:18px}.m-team{font-size:15px}.m-time{min-width:64px}}
+
 </style>
 
 </head>
@@ -353,6 +371,7 @@ table.data tr:last-child td{border-bottom:none}
     stadium: 'ملعب المليجي لكرة القدم', configured: true, loading: 0
   };
   var NAV = [
+    { hash: '#/today', label: 'مباريات اليوم', icon: '⚽' },
     { hash: '#/dashboard', label: 'الرئيسية', icon: '🏠' },
     { hash: '#/schedule', label: 'المواعيد', icon: '🗓️' },
     { hash: '#/bookings', label: 'الحجوزات', icon: '📋' },
@@ -742,7 +761,7 @@ table.data tr:last-child td{border-bottom:none}
     else location.hash = hash;
   }
   function parseHash() {
-    var h = location.hash || '#/dashboard';
+    var h = location.hash || '#/today';
     var parts = h.split('?');
     var path = parts[0];
     var params = {};
@@ -848,6 +867,54 @@ table.data tr:last-child td{border-bottom:none}
   /* ============================================================
      جدول المواعيد
      ============================================================ */
+  /* ============================================================
+     مباريات اليوم — شاشة سريعة للملعب
+     ============================================================ */
+  function viewToday(params) {
+    var date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayStr();
+    var isToday = (date === todayStr());
+    return apiCall('daySchedule', { date: date }).then(function (d) {
+      var list = (d.bookings || []).filter(function (b) { return b.status !== 'ملغي'; })
+        .sort(function (a, b) { return String(a.from).localeCompare(String(b.from)); });
+      var h = '';
+      h += '<div class="page-title"><div><h2>' + (isToday ? 'مباريات النهارده' : 'مباريات ' + fmtDate(date)) + '</h2>' +
+        '<div class="sub">' + fmtDate(date) + ' — ' + list.length + ' مباراة</div></div>' +
+        '<button class="btn sm" data-act="new-booking" data-date="' + date + '">＋ حجز</button></div>';
+
+      h += '<div class="btn-row" style="margin-bottom:12px">' +
+        '<button class="btn ' + (isToday ? '' : 'ghost') + ' sm" data-act="today-jump" data-date="' + todayStr() + '">مباريات النهارده</button>' +
+        '<button class="btn ' + (!isToday ? '' : 'ghost') + ' sm" data-act="today-jump" data-date="' + addDaysStr(todayStr(), 1) + '">مباريات بكرة</button>' +
+        (isToday ? '' : '<button class="btn ghost sm" data-act="today-jump" data-date="' + date + '">‹ رجوع</button>') +
+        '</div>';
+
+      if (!list.length) {
+        h += '<div class="card"><div class="empty"><span class="big">📅</span>' +
+          (isToday ? 'مفيش مباريات النهارده' : 'مفيش مباريات في اليوم ده') + '</div>' +
+          '<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" data-act="new-booking" data-date="' + date + '">＋ احجز مباراة</button></div></div>';
+      } else {
+        h += '<div class="matches">' + list.map(function (b) {
+          var rem = Number(b.remaining) > 0.004;
+          return '<div class="match" data-act="open-booking" data-id="' + esc(b.id) + '">' +
+            '<div class="m-time"><div class="m-from" dir="ltr">' + esc(b.from) + '</div>' +
+            '<div class="m-to" dir="ltr">' + esc(b.to) + '</div></div>' +
+            '<div class="m-body">' +
+            '<div class="m-team">' + (b.seriesId ? '🔁 ' : '') + esc(b.team || b.customerName) + '</div>' +
+            '<div class="m-meta">' + statusBadge(b.status) + ' ' + payBadge(b.payState) +
+            (b.team && b.customerName && b.team !== b.customerName ? '<span class="m-cust">' + esc(b.customerName) + '</span>' : '') + '</div>' +
+            '</div>' +
+            '<div class="m-side">' +
+            '<div class="m-rem" style="color:' + (rem ? '#b45309' : '#166534') + '">' + (rem ? money(b.remaining) : 'مدفوع') + '</div>' +
+            '<div class="m-remlbl">' + (rem ? 'المتبقي' : '') + '</div>' +
+            (b.status !== 'ملغي' ? '<button class="btn ghost sm m-wa" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>' : '') +
+            '</div></div>';
+        }).join('') + '</div>';
+        h += '<div class="card" style="margin-top:12px"><div style="font-size:12px;color:#64748b">دوس على أي مباراة تشوف التفاصيل الكاملة وتعدّل أو تحصّل أو تبعت واتساب.</div></div>';
+      }
+
+      $('#view').innerHTML = h;
+    });
+  }
+
   function viewSchedule(params) {
     var date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayStr();
     return apiCall('daySchedule', { date: date }).then(function (d) {
@@ -982,6 +1049,7 @@ table.data tr:last-child td{border-bottom:none}
      موجّه الصفحات
      ============================================================ */
   var ROUTES = {
+    '#/today': viewToday,
     '#/dashboard': viewDashboard,
     '#/schedule': viewSchedule,
     '#/bookings': function (p) { return viewBookings(p); },
@@ -1017,6 +1085,7 @@ table.data tr:last-child td{border-bottom:none}
       return;
     }
     if (act === 'wa-all') { openWaList(); return; }
+    if (act === 'today-jump') { go('#/today?date=' + el.getAttribute('data-date')); return; }
     if (act === 'close-slot') { openClosureModal(d.date); return; }
     if (act === 'logout') { logout(); return; }
     if (act === 'install') { closeModal(); promptInstall(); return; }
