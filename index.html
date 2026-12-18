@@ -403,6 +403,41 @@ table.data tr:last-child td{border-bottom:none}
     if (p.length !== 3) return s;
     return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1];
   }
+  /* ---------------- تذكير واتساب ---------------- */
+  /** يحوّل رقم الموبايل لصيغة دولية للواتساب: 01xxxxxxxxx ← 201xxxxxxxxx */
+  function waNumber(phone) {
+    var s = String(phone || '').replace(/[^0-9+]/g, '');
+    if (!s) return '';
+    if (s.charAt(0) === '+') s = s.slice(1);
+    if (/^00/.test(s)) s = s.slice(2);
+    if (/^0\d{10}$/.test(s)) return '20' + s.slice(1);
+    if (/^1\d{9}$/.test(s)) return '20' + s;
+    if (/^20\d{10}$/.test(s)) return s;
+    if (/^\d{10,15}$/.test(s)) return s;
+    return '';
+  }
+
+  /** نص رسالة التذكير بالعامية */
+  function waMessage(b) {
+    var name = (b.team || b.customerName || '').trim();
+    var when = '';
+    if (b.date) {
+      when = ' يوم ' + dayName(b.date) + ' ' + fmtShort(b.date);
+    }
+    var msg = 'أهلاً ' + name + '، تذكير بحجزكم في ملعب المليجي' + when +
+      ' من ' + b.from + ' لـ ' + b.to + '.';
+    if (Number(b.remaining) > 0.004) msg += ' المتبقي ' + Math.round(Number(b.remaining)) + ' ' + (S.currency || 'جنيه') + '.';
+    msg += ' شكراً.';
+    return msg;
+  }
+
+  /** رابط واتساب جاهز، أو سلسلة فاضية لو الرقم مش صالح */
+  function waLink(b) {
+    var n = waNumber(b && b.phone);
+    if (!n) return '';
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(waMessage(b));
+  }
+
   /** تاريخ ووقت مقروء بالعربي: بيقبل ISO أو Date.toString() أو Date */
   function fmtDateTime(v) {
     if (!v) return '—';
@@ -827,13 +862,48 @@ table.data tr:last-child td{border-bottom:none}
       h += '</div>';
 
       if (d.bookings.length) {
-        h += '<div class="card"><h3>حجوزات اليوم</h3><div class="list">' +
+        window.__dayBookings = d.bookings;
+        h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<h3 style="margin:0">حجوزات اليوم</h3>' +
+          '<button class="btn ghost sm" data-act="wa-all">تذكير كل حجوزات اليوم</button></div>' +
+          '<div class="list" style="margin-top:10px">' +
           d.bookings.map(bookingItem).join('') + '</div></div>';
+      } else {
+        window.__dayBookings = [];
       }
 
       $('#view').innerHTML = h;
       var dp = $('#date-pick');
       if (dp) dp.addEventListener('change', function () { go('#/schedule?date=' + dp.value); });
+    });
+  }
+
+  /** قائمة تذكير جماعية: كل حجوزات اليوم وزرار واتساب لكل واحد */
+  function openWaList() {
+    var list = window.__dayBookings || [];
+    if (!list.length) { toast('مفيش حجوزات في اليوم ده', 'warn'); return; }
+    var rows = list.map(function (b) {
+      var link = waLink(b);
+      var ok = !!link;
+      return '<div class="kv"><span class="k">' + esc(b.customerName) +
+        (b.team ? ' <span style="font-size:10.5px;color:#64748b">(' + esc(b.team) + ')</span>' : '') +
+        '<br><span style="font-size:10.5px;color:#64748b"><span dir="ltr">' + esc(b.from) + ' – ' + esc(b.to) + '</span>' +
+        (b.remaining > 0 ? ' — متبقي ' + money(b.remaining) : '') + '</span></span>' +
+        '<span class="v"><button class="btn ' + (ok ? '' : 'ghost') + ' sm" ' +
+        (ok ? 'data-wa="' + esc(link) + '"' : 'disabled style="opacity:.55"') +
+        ' data-name="' + esc(b.customerName) + '">' + (ok ? 'واتساب' : 'رقم ناقص') + '</button></span></div>';
+    }).join('');
+    modal('تذكير كل حجوزات اليوم', rows + '<div class="notice info" style="margin-top:12px"><span>ℹ️</span><div>كل زرار بيفتح واتساب على رقم العميل برسالة جاهزة — إنت اللي بتبعت.</div></div>',
+      '<button class="btn ghost" data-close-wa="1">إغلاق</button>');
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close-wa]')) { closeModal(); return; }
+      var b2 = e.target.closest('[data-wa]');
+      if (b2) {
+        var l = b2.getAttribute('data-wa');
+        if (!l) { toast('رقم موبايل ' + (b2.getAttribute('data-name') || 'العميل') + ' مش مكتوب صح', 'warn'); return; }
+        window.open(l, '_blank');
+      }
     });
   }
 
@@ -845,7 +915,9 @@ table.data tr:last-child td{border-bottom:none}
       '<span>📞 ' + esc(b.phone) + '</span>' +
       '<span>رقم ' + esc(b.no) + '</span></div></div>' +
       '<div class="side">' + money(b.total) + '<div style="font-size:11px;font-weight:600;color:#64748b">' +
-      (b.remaining > 0 ? 'متبقي ' + money(b.remaining) : 'مدفوع') + '</div></div></div>';
+      (b.remaining > 0 ? 'متبقي ' + money(b.remaining) : 'مدفوع') + '</div>' +
+      '<button class="btn ghost sm" style="margin-top:6px" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>' +
+      '</div></div>';
   }
 
   /* ============================================================
@@ -880,6 +952,13 @@ table.data tr:last-child td{border-bottom:none}
     }
     if (act === 'day-move') { go('#/schedule?date=' + el.getAttribute('data-date')); return; }
     if (act === 'open-booking') { openBookingModal(d.id); return; }
+    if (act === 'wa-remind') {
+      var link = el.getAttribute('data-wa') || '';
+      if (!link) { toast('رقم موبايل ' + (el.getAttribute('data-name') || 'العميل') + ' مش مكتوب صح — ظبطه من تعديل الحجز الأول', 'warn'); return; }
+      window.open(link, '_blank');
+      return;
+    }
+    if (act === 'wa-all') { openWaList(); return; }
     if (act === 'close-slot') { openClosureModal(d.date); return; }
     if (act === 'logout') { logout(); return; }
     if (act === 'refresh') { render(); return; }
@@ -929,7 +1008,7 @@ table.data tr:last-child td{border-bottom:none}
   /* ---------------- تصدير للوحدات التانية ---------------- */
   window.APP = {
     S: S, apiCall: apiCall, busy: busy, toast: toast, fail: fail, modal: modal, closeModal: closeModal,
-    confirmBox: confirmBox, esc: esc, money: money, hours: hours, num: num, fmtDate: fmtDate, fmtShort: fmtShort, fmtDateTime: fmtDateTime,
+    confirmBox: confirmBox, esc: esc, money: money, hours: hours, num: num, fmtDate: fmtDate, fmtShort: fmtShort, fmtDateTime: fmtDateTime, waNumber: waNumber, waMessage: waMessage, waLink: waLink,
     dayName: dayName, todayStr: todayStr, addDaysStr: addDaysStr, uuid: uuid, debounce: debounce,
     go: go, printHTML: printHTML, csvDownload: csvDownload, stat: stat, statusBadge: statusBadge,
     payBadge: payBadge, bookingItem: bookingItem, DAYS: DAYS, MONTHS: MONTHS, pad: pad,
@@ -1429,6 +1508,7 @@ table.data tr:last-child td{border-bottom:none}
       if (b.seriesId && d.series && d.series.status !== 'ملغاة' && d.series.status !== 'موقوفة') {
         foot += '<button class="btn ghost" data-stop-series="1">إيقاف السلسلة</button>';
       }
+      if (b.status !== 'ملغي') foot += '<button class="btn soft" data-wa-booking="1">واتساب تذكير</button>';
       foot += '<button class="btn ghost" data-print="1">طباعة</button>';
 
       A.modal('تفاصيل الحجز', body, foot);
@@ -1460,6 +1540,12 @@ table.data tr:last-child td{border-bottom:none}
       var cancel = root.querySelector('[data-cancel]');
       if (cancel) cancel.addEventListener('click', function () { cancelBooking(b); });
       root.querySelector('[data-print]').addEventListener('click', function () { printBooking(b, d.payments); });
+      var waBtn = root.querySelector('[data-wa-booking]');
+      if (waBtn) waBtn.addEventListener('click', function () {
+        var link = A.waLink(b);
+        if (!link) { A.toast('رقم موبايل العميل مش مكتوب صح — ظبطه من «تعديل» الأول', 'warn'); return; }
+        window.open(link, '_blank');
+      });
     }).catch(A.fail).finally(function () { A.busy(false); });
   };
 
