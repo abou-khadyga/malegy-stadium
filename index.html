@@ -435,7 +435,7 @@ table.data tr:last-child td{border-bottom:none}
   }
 
   function transport(action, payload) {
-    if (window.API_URL) return jsonpCall(action, payload);
+    if (window.API_URL) return postCall(action, payload);
     return new Promise(function (resolve, reject) {
       if (typeof google === 'undefined' || !google.script || !google.script.run) {
         reject(new Error('لا يوجد اتصال بالخادم'));
@@ -448,6 +448,28 @@ table.data tr:last-child td{border-bottom:none}
         })
         .api(action, S.token, payload);
     });
+  }
+
+  /**
+   * نداء الخادم من صفحة GitHub Pages: POST بسيط (text/plain) عشان ما يحصلش preflight،
+   * والرد JSON. لو الاتصال فشل لأي سبب، بنرجع لـ JSONP كخطة بديلة.
+   */
+  function postCall(action, payload) {
+    var body = JSON.stringify({
+      api: 1,
+      action: action,
+      token: S.token || '',
+      payload: payload || {}
+    });
+    var opts = {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body,
+      redirect: 'follow'
+    };
+    return fetch(window.API_URL, opts)
+      .then(function (r) { return r.json(); })
+      .catch(function () { return jsonpCall(action, payload); });
   }
 
   function jsonpCall(action, payload) {
