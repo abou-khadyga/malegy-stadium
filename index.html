@@ -882,6 +882,8 @@ table.data tr:last-child td{border-bottom:none}
   function openWaList() {
     var list = window.__dayBookings || [];
     if (!list.length) { toast('مفيش حجوزات في اليوم ده', 'warn'); return; }
+    list = list.filter(function (b) { return b.status !== 'ملغي'; });
+    if (!list.length) { toast('مفيش حجوزات قائمة في اليوم ده', 'warn'); return; }
     var rows = list.map(function (b) {
       var link = waLink(b);
       var ok = !!link;
@@ -916,7 +918,8 @@ table.data tr:last-child td{border-bottom:none}
       '<span>رقم ' + esc(b.no) + '</span></div></div>' +
       '<div class="side">' + money(b.total) + '<div style="font-size:11px;font-weight:600;color:#64748b">' +
       (b.remaining > 0 ? 'متبقي ' + money(b.remaining) : 'مدفوع') + '</div>' +
-      '<button class="btn ghost sm" style="margin-top:6px" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>' +
+      (b.status === 'ملغي' ? '' :
+        '<button class="btn ghost sm" style="margin-top:6px" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>') +
       '</div></div>';
   }
 
