@@ -3932,7 +3932,10 @@ function api_publicSchedule(payload) {
   };
 }
 
-/** ملخص عدة أيام (لشريط الأيام): عدد الساعات الفاضية والمحجوزة لكل يوم */
+/**
+ * ملخص عدة أيام (لشريط الأيام): عدد الساعات الفاضية والمحجوزة لكل يوم.
+ * حساب خفيف بدون تسعير وبدون أي بيانات عملاء — عشان يفضل سريع على صفحة عامة.
+ */
 function api_publicDays(payload) {
   payload = payload || {};
   var from = String(payload.from || today_());
@@ -3941,18 +3944,47 @@ function api_publicDays(payload) {
   var n = Math.round(num_(payload.days || 14));
   if (!(n >= 1)) n = 14;
   if (n > PUBLIC_MAX_DAYS) n = PUBLIC_MAX_DAYS;
+
+  var map = settingsMap_();
+  var slotLen = settingNum_(map, 'default_slot_minutes', 60);
+  var step = settingNum_(map, 'slot_step_minutes', slotLen);
+  if (step < 5) step = slotLen;
+
+  var last = addDays_(from, n - 1);
+  try { ensureSeriesWindows_(last); } catch (e) {}
+
+  var active = readRows_('bookings').filter(function (b) {
+    return ACTIVE_STATUSES.indexOf(String(b.status)) !== -1;
+  });
+  var ivs = [];
+  for (var b = 0; b < active.length; b++) {
+    try { ivs.push(bookingInterval_(active[b])); } catch (e) {}
+  }
+
   var out = [];
   for (var i = 0; i < n; i++) {
     var d = addDays_(from, i);
-    var day = buildDaySchedule_(d);
+    var ranges = workingRanges_(d);
+    var closures = closureIntervals_(d);
     var free = 0, booked = 0, closed = 0;
-    for (var s = 0; s < day.slots.length; s++) {
-      var st = publicSlotState_(day.slots[s]);
-      if (st === 'free') free++;
-      else if (st === 'booked') booked++;
-      else closed++;
+    for (var r = 0; r < ranges.length; r++) {
+      for (var t = ranges[r].start; t + slotLen <= ranges[r].end; t += step) {
+        var s = t, e = t + slotLen;
+        var isClosed = false, isBooked = false;
+        for (var c = 0; c < closures.length; c++) {
+          if (overlaps_(s, e, closures[c].start, closures[c].end)) { isClosed = true; break; }
+        }
+        if (!isClosed) {
+          for (var k = 0; k < ivs.length; k++) {
+            if (overlaps_(s, e, ivs[k].start, ivs[k].end)) { isBooked = true; break; }
+          }
+        }
+        if (isClosed) closed++;
+        else if (isBooked) booked++;
+        else free++;
+      }
     }
-    out.push({ date: d, dayName: day.dayName, isOpen: day.isOpen, free: free, booked: booked, closed: closed, total: day.slots.length });
+    out.push({ date: d, dayName: DAY_NAMES[weekdayOf_(d)], isOpen: ranges.length > 0, free: free, booked: booked, closed: closed, total: free + booked + closed });
   }
   return { from: from, days: out, today: today_() };
 }
