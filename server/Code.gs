@@ -3032,6 +3032,8 @@ var API_ROUTES = {
   // عام
   login: { fn: api_login, auth: false },
   setup: { fn: api_setup, auth: false },
+  publicSchedule: { fn: api_publicSchedule, auth: false },
+  publicDays: { fn: api_publicDays, auth: false },
 
   // جلسة
   me: { fn: api_me },
@@ -3881,3 +3883,76 @@ function runAllTests() {
   return { total: results.length, passed: passed, results: results, testSheetUrl: testSs.getUrl ? testSs.getUrl() : '' };
 }
 
+/* ==================================================================
+   الصفحة العامة للمواعيد — بدون تسجيل دخول
+   ------------------------------------------------------------------
+   بترجّع الساعات الفاضية والمحجوزة والمغلقة فقط.
+   ممنوع تمامًا ترجّع أي اسم عميل أو رقم أو سعر أو مبلغ أو بيانات داخلية.
+   ================================================================== */
+
+var PUBLIC_MAX_DAYS = 31;
+
+/** حالة الساعة بشكل عام آمن للعرض العام */
+function publicSlotState_(slot) {
+  if (slot.status === 'مغلق') return 'closed';
+  if (slot.booking) return 'booked';
+  return 'free';
+}
+
+/** رقم تواصل للواتساب بالصيغة الدولية (20xxxxxxxxxx) */
+function publicPhone_(v) {
+  var s = String(v || '').replace(/[^\d+]/g, '');
+  if (/^01\d{9}$/.test(s)) return '20' + s.slice(1);
+  if (/^\+/.test(s)) return s.slice(1);
+  return s;
+}
+
+/** مواعيد يوم واحد: الساعات بحالتها فقط */
+function api_publicSchedule(payload) {
+  payload = payload || {};
+  var dateStr = String(payload.date || today_());
+  if (!isDateStr_(dateStr)) throw appError_('VALIDATION', 'تاريخ غير صحيح');
+  if (dateStr < today_()) throw appError_('VALIDATION', 'التاريخ قديم');
+  var map = settingsMap_();
+  var day = buildDaySchedule_(dateStr);
+  var slots = [];
+  for (var i = 0; i < day.slots.length; i++) {
+    slots.push({ from: day.slots[i].from, to: day.slots[i].to, state: publicSlotState_(day.slots[i]) });
+  }
+  return {
+    date: day.date,
+    dayName: day.dayName,
+    stadium: map.stadium_name || APP_NAME,
+    phone: publicPhone_(map.phone || ''),
+    slotMinutes: day.slotMinutes,
+    isOpen: day.isOpen,
+    ranges: day.ranges,
+    slots: slots,
+    today: today_()
+  };
+}
+
+/** ملخص عدة أيام (لشريط الأيام): عدد الساعات الفاضية والمحجوزة لكل يوم */
+function api_publicDays(payload) {
+  payload = payload || {};
+  var from = String(payload.from || today_());
+  if (!isDateStr_(from)) throw appError_('VALIDATION', 'تاريخ غير صحيح');
+  if (from < today_()) from = today_();
+  var n = Math.round(num_(payload.days || 14));
+  if (!(n >= 1)) n = 14;
+  if (n > PUBLIC_MAX_DAYS) n = PUBLIC_MAX_DAYS;
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var d = addDays_(from, i);
+    var day = buildDaySchedule_(d);
+    var free = 0, booked = 0, closed = 0;
+    for (var s = 0; s < day.slots.length; s++) {
+      var st = publicSlotState_(day.slots[s]);
+      if (st === 'free') free++;
+      else if (st === 'booked') booked++;
+      else closed++;
+    }
+    out.push({ date: d, dayName: day.dayName, isOpen: day.isOpen, free: free, booked: booked, closed: closed, total: day.slots.length });
+  }
+  return { from: from, days: out, today: today_() };
+}
