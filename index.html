@@ -2268,7 +2268,7 @@ table.data tr:last-child td{border-bottom:none}
       '</div>';
 
     h += '<div class="card"><h3>💵 الأسعار والمواعيد</h3>' +
-      '<div class="notice warn" style="margin-bottom:12px"><span>⚠️</span><div>القيم الحالية تجريبية. اكتب أسعارك وساعاتك الحقيقية واضغط حفظ — بعدها يختفي تنبيه «بيانات تجريبية».</div></div>' +
+      (s.configured ? '' : '<div class="notice warn" style="margin-bottom:12px"><span>⚠️</span><div>القيم الحالية تجريبية. اكتب أسعارك وساعاتك الحقيقية واضغط حفظ — بعدها يختفي تنبيه «بيانات تجريبية».</div></div>') +
       '<div class="field-row"><div class="field"><label>سعر الساعة الأساسي</label><input id="st-rate" type="number" min="0" step="1" value="' + esc(m.default_rate || '') + '" ' + ro + '></div>' +
       '<div class="field"><label>العربون الافتراضي</label><input id="st-deposit" type="number" min="0" step="1" value="' + esc(m.default_deposit || '0') + '" ' + ro + '></div></div>' +
       '<div class="field-row"><div class="field"><label>مدة الحجز الافتراضية (دقيقة)</label><input id="st-slot" type="number" min="15" max="240" step="15" value="' + esc(m.default_slot_minutes || '60') + '" ' + ro + '></div>' +
