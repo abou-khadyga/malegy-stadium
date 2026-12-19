@@ -219,8 +219,8 @@ table.data tr:last-child td{border-bottom:none}
 .modal-head button{background:none;border:none;font-size:20px;color:var(--muted);padding:4px 8px}
 .modal-body{padding:16px}
 .modal-foot{position:sticky;bottom:0;background:#fff;padding:12px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(min-width:640px){.modal-foot{display:flex}}
-.modal-foot .btn{flex:1;white-space:nowrap}
+@media(min-width:640px){.modal-foot{display:flex;flex-wrap:wrap}}
+.modal-foot .btn{flex:1 1 30%;white-space:nowrap}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 

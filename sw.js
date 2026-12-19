@@ -1,5 +1,5 @@
 /* ملعب المليجي — service worker */
-const CACHE = 'malegy-stadium-v9';
+const CACHE = 'malegy-stadium-v10';
 const SHELL = [
   './',
   './index.html',
