@@ -955,12 +955,29 @@ function resyncCounters() {
 
 /* ============================ قراءة وكتابة الإعدادات ============================ */
 
+
+/** يحوّل وقت من الشيت (Date أو نص) إلى صيغة HH:MM لخانات الوقت في الواجهة */
+function hhmm_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    var h = v.getHours(), m = v.getMinutes();
+    return (h < 10 ? '0' + h : String(h)) + ':' + (m < 10 ? '0' + m : String(m));
+  }
+  var s = String(v).trim();
+  var mt = s.match(/^(\d{1,2}):(\d{2})/);
+  if (mt) {
+    var hh = Number(mt[1]), mm = Number(mt[2]);
+    return (hh < 10 ? '0' + hh : String(hh)) + ':' + (mm < 10 ? '0' + mm : String(mm));
+  }
+  return s;
+}
+
 function api_getSettings(payload, user) {
   var map = settingsMap_();
   var hours = readRows_('hours').map(function (h) {
     return {
       day: num_(h.day, 0), dayName: DAY_NAMES[num_(h.day, 0)],
-      open: truthy_(h.open), from: String(h.from || ''), to: String(h.to || ''),
+      open: truthy_(h.open), from: hhmm_(h.from), to: hhmm_(h.to),
       note: String(h.note || ''), _row: h._row
     };
   }).sort(function (a, b) { return a.day - b.day; });
@@ -968,7 +985,7 @@ function api_getSettings(payload, user) {
   var rules = readRows_('pricing').map(function (r) {
     return {
       id: r.id, name: r.name, scope: r.scope, day: (r.day === '' ? '' : num_(r.day, '')),
-      date: String(r.date || ''), from: String(r.from || ''), to: String(r.to || ''),
+      date: String(r.date || ''), from: hhmm_(r.from), to: hhmm_(r.to),
       rate: num_(r.rate), priority: num_(r.priority), active: truthy_(r.active), _row: r._row
     };
   });
@@ -1873,6 +1890,39 @@ function api_cancelBooking(payload, user) {
   });
 }
 
+/**
+ * حذف حجز نهائيًا من الشيت — للمالك فقط.
+ * بيمسح صف الحجز مع كل مدفوعاته، ويحدّث إحصائيات العميل، وبيسجّل العملية.
+ * العملية مالهاش رجعة، وعشان كده لازم confirm = 'DELETE'.
+ */
+function api_deleteBooking(payload, user) {
+  var id = String(payload.id || '');
+  if (!id) throw appError_('VALIDATION', 'رقم الحجز مطلوب');
+  if (String(payload.confirm || '') !== 'DELETE') throw appError_('VALIDATION', 'تأكيد الحذف النهائي مطلوب');
+  return withLock_(function () {
+    var b = getBookingOrThrow_(id);
+    var pays = readRows_('payments').filter(function (p) { return String(p.bookingId) === String(b.id); })
+      .sort(function (x, y) { return y._row - x._row; });
+    for (var i = 0; i < pays.length; i++) deleteRow_('payments', pays[i]._row);
+    if (b.seriesId) {
+      var sr = seriesRowById_(b.seriesId);
+      if (sr) {
+        var sk = seriesSkipped_(sr);
+        var dd = cellToDate_(b.date);
+        if (sk.indexOf(dd) === -1) {
+          sk.push(dd);
+          updateRow_('series', sr._row, { skippedDates: sk.join(',') });
+        }
+      }
+    }
+    var custId = b.customerId, no = b.no, who = String(b.customerName || '');
+    deleteRow_('bookings', b._row);
+    if (custId) refreshCustomerStats_(custId);
+    logAction_(user.username, 'حذف حجز نهائي', 'booking', id, no + ' — ' + who);
+    return { ok: true, id: id, no: no, paymentsDeleted: pays.length };
+  });
+}
+
 /** قراءة حجز واحد مع سجل مدفوعاته */
 function api_getBooking(payload, user) {
   var b = getBookingOrThrow_(payload.id);
@@ -1939,6 +1989,27 @@ function api_listCustomers(payload, user) {
     };
   }).sort(function (a, b) { return b.bookingsCount - a.bookingsCount; });
   return { customers: rows };
+}
+
+/**
+ * حذف عميل نهائيًا — للمالك فقط، وفقط لو مفيش أي حجز مسجل عليه.
+ * عشان ما نضيعش سجل مالي، لازم تمسح حجوزاته الأول.
+ */
+function api_deleteCustomer(payload, user) {
+  var id = String(payload.id || '');
+  if (!id) throw appError_('VALIDATION', 'رقم العميل مطلوب');
+  if (String(payload.confirm || '') !== 'DELETE') throw appError_('VALIDATION', 'تأكيد الحذف النهائي مطلوب');
+  return withLock_(function () {
+    var rows = readRows_('customers');
+    var c = null;
+    for (var i = 0; i < rows.length; i++) if (String(rows[i].id) === id) { c = rows[i]; break; }
+    if (!c) throw appError_('NOT_FOUND', 'العميل غير موجود');
+    var live = readRows_('bookings').filter(function (b) { return String(b.customerId) === id; });
+    if (live.length) throw appError_('VALIDATION', 'فيه ' + live.length + ' حجز مسجل على العميل ده — امسح الحجوزات الأول');
+    deleteRow_('customers', c._row);
+    logAction_(user.username, 'حذف عميل نهائي', 'customer', id, String(c.name || '') + ' — ' + String(c.phone || ''));
+    return { ok: true, id: id };
+  });
 }
 
 
@@ -3058,6 +3129,7 @@ var API_ROUTES = {
   updateBooking: { fn: api_updateBooking },
   setBookingStatus: { fn: api_setBookingStatus },
   cancelBooking: { fn: api_cancelBooking },
+  deleteBooking: { fn: api_deleteBooking, roles: [ROLES.OWNER] },
   getBooking: { fn: api_getBooking },
   listBookings: { fn: api_listBookings },
   checkSeries: { fn: api_checkSeries },
@@ -3069,6 +3141,7 @@ var API_ROUTES = {
   seriesApologies: { fn: api_seriesApologies },
   getSeries: { fn: api_getSeries },
   listCustomers: { fn: api_listCustomers },
+  deleteCustomer: { fn: api_deleteCustomer, roles: [ROLES.OWNER] },
 
   // مالية
   addPayment: { fn: api_addPayment },
