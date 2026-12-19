@@ -1639,6 +1639,7 @@ table.data tr:last-child td{border-bottom:none}
       }
       if (b.status !== 'ملغي') foot += '<button class="btn soft" data-wa-booking="1">واتساب تذكير</button>';
       foot += '<button class="btn ghost" data-print="1">طباعة</button>';
+      if (A.S.user && A.S.user.role === 'owner') foot += '<button class="btn danger" data-del-booking="1">حذف نهائي</button>';
 
       A.modal('تفاصيل الحجز', body, foot);
       var root = document.getElementById('modal-root');
@@ -1661,6 +1662,21 @@ table.data tr:last-child td{border-bottom:none}
         A.apiCall('undoApology', { bookingId: b.id })
           .then(function () { A.toast('تم إلغاء الاعتذار — الفترة رجعت للفريق', 'ok'); openBookingModal(b.id); })
           .catch(A.fail).finally(function () { A.busy(false); });
+      });
+      var delBk = root.querySelector('[data-del-booking]');
+      if (delBk) delBk.addEventListener('click', function () {
+        A.confirmBox('حذف نهائي', 'الحجز رقم ' + b.no + ' هيتشال من الشيت مع كل مدفوعاته. العملية مالهاش رجعة.', 'حذف نهائي', true)
+          .then(function (ok) {
+            if (!ok) return;
+            A.busy(true);
+            A.apiCall('deleteBooking', { id: b.id, confirm: 'DELETE' })
+              .then(function () {
+                A.closeModal();
+                A.toast('تم حذف الحجز نهائيًا من الشيت', 'ok');
+                A.render();
+              })
+              .catch(A.fail).finally(function () { A.busy(false); });
+          });
       });
       var stopBtn = root.querySelector('[data-stop-series]');
       if (stopBtn) stopBtn.addEventListener('click', function () { window.stopSeriesModal(d.series, b); });
@@ -1907,9 +1923,24 @@ table.data tr:last-child td{border-bottom:none}
       } else {
         body += '<div class="empty">مفيش حجوزات</div>';
       }
-      A.modal('العميل: ' + esc(el.getAttribute('data-name')), body, '<button class="btn ghost" data-close3="1">إغلاق</button>');
+      var cfoot = '<button class="btn ghost" data-close3="1">إغلاق</button>';
+      if (A.S.user && A.S.user.role === 'owner' && !d.total) {
+        cfoot = '<button class="btn danger" data-del-cust="1">حذف العميل</button>' + cfoot;
+      }
+      A.modal('العميل: ' + esc(el.getAttribute('data-name')), body, cfoot);
       document.getElementById('modal-root').addEventListener('click', function (e) {
         if (e.target.closest('[data-close3]')) A.closeModal();
+      });
+      var delCust = document.querySelector('[data-del-cust]');
+      if (delCust) delCust.addEventListener('click', function () {
+        A.confirmBox('حذف العميل', 'العميل ' + el.getAttribute('data-name') + ' هيتشال من سجل العملاء نهائيًا.', 'حذف', true)
+          .then(function (ok) {
+            if (!ok) return;
+            A.busy(true);
+            A.apiCall('deleteCustomer', { id: el.getAttribute('data-id'), confirm: 'DELETE' })
+              .then(function () { A.closeModal(); A.toast('تم حذف العميل', 'ok'); A.render(); })
+              .catch(A.fail).finally(function () { A.busy(false); });
+          });
       });
     }).catch(A.fail).finally(function () { A.busy(false); });
   };
