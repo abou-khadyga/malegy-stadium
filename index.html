@@ -2238,15 +2238,30 @@ table.data tr:last-child td{border-bottom:none}
         html += '<div class="hr-row" data-day="' + r.day + '" data-idx="' + r._i + '">' +
           '<label class="hr-open-lbl"><input type="checkbox" class="hr-open" ' + (r.open ? 'checked' : '') + ' ' + (owner ? '' : 'disabled') + '> مفتوح</label>' +
           '<div class="hr-times">' +
-          '<input type="time" class="hr-from" value="' + esc(r.from) + '" ' + (owner ? '' : 'disabled') + '>' +
+          '<input type="time" class="hr-from" value="' + esc(hhmmJS(r.from)) + '" ' + (owner ? '' : 'disabled') + '>' +
           '<span>إلى</span>' +
-          '<input type="time" class="hr-to" value="' + esc(r.to) + '" ' + (owner ? '' : 'disabled') + '>' +
+          '<input type="time" class="hr-to" value="' + esc(hhmmJS(r.to)) + '" ' + (owner ? '' : 'disabled') + '>' +
           (owner && list.length > 1 ? '<button class="btn ghost sm" data-act="hr-del" data-idx="' + r._i + '" title="حذف الفترة">✕</button>' : '') +
           '</div></div>';
       });
       html += '</div>';
     }
     box.innerHTML = html;
+  }
+
+    function hhmmJS(v) {
+    if (v === null || v === undefined || v === '') return '';
+    if (Object.prototype.toString.call(v) === '[object Date]') {
+      var hh = v.getHours(), mi = v.getMinutes();
+      return (hh < 10 ? '0' + hh : String(hh)) + ':' + (mi < 10 ? '0' + mi : String(mi));
+    }
+    var str = String(v);
+    var mt = str.match(/(\d{1,2}):(\d{2})/);
+    if (mt) {
+      var h2 = Number(mt[1]), m2 = Number(mt[2]);
+      return (h2 < 10 ? '0' + h2 : String(h2)) + ':' + (m2 < 10 ? '0' + m2 : String(m2));
+    }
+    return str;
   }
 
   window.viewSettings = function () {
