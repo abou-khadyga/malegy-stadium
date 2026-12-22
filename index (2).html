@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#14532d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <title>ملعب المليجي لكرة القدم — نظام إدارة الحجوزات والساعات والإيرادات</title>
+  <style>
+/* ============================================================
+   ملعب المليجي — الأنماط
+   ألوان مستوحاة من العشب الأخضر + أبيض + رمادي داكن
+   ============================================================ */
+:root{
+  --green-900:#0b3d20; --green-800:#14532d; --green-700:#166534; --green-600:#15803d;
+  --grass:#22c55e; --grass-soft:#dcfce7; --lime:#a3e635;
+  --ink:#0f172a; --slate:#334155; --muted:#64748b; --line:#e2e8f0;
+  --bg:#f4f7f5; --card:#ffffff;
+  --amber:#f59e0b; --amber-soft:#fef3c7;
+  --red:#dc2626; --red-soft:#fee2e2;
+  --blue:#2563eb; --blue-soft:#dbeafe;
+  --radius:16px; --shadow:0 2px 10px rgba(15,23,42,.06); --shadow-lg:0 10px 30px rgba(15,23,42,.12);
+  --nav-h:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI","Noto Kufi Arabic","Tahoma",system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--ink); direction:rtl; line-height:1.6;
+  font-size:15px; -webkit-text-size-adjust:100%;
+}
+h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.35}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+a{color:var(--green-700)}
+
+/* ---------- شاشة الدخول ---------- */
+#login-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(circle at 50% 0%,#1e7a44 0%,#0b3d20 55%,#082d18 100%);
+}
+.login-card{
+  width:100%;max-width:420px;background:#fff;border-radius:22px;padding:28px 22px;
+  box-shadow:var(--shadow-lg);
+}
+.login-logo{
+  width:74px;height:74px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:var(--grass-soft);font-size:36px;
+}
+.login-card h1{font-size:20px;text-align:center}
+.login-card .sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:22px}
+
+/* ---------- الهيدر ---------- */
+header.appbar{
+  position:sticky;top:0;z-index:40;background:linear-gradient(135deg,var(--green-800),var(--green-600));
+  color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 12px rgba(0,0,0,.15);
+}
+header.appbar .logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:20px}
+header.appbar .titles{flex:1;min-width:0}
+header.appbar .titles h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.appbar .titles span{font-size:11px;opacity:.85}
+header.appbar .user-chip{
+  background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:999px;
+  padding:7px 12px;font-size:12px;display:flex;align-items:center;gap:6px
+}
+.menu-btn{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:10px;padding:8px 10px;font-size:16px}
+
+/* ---------- شريط التنقل العلوي (كمبيوتر) ---------- */
+nav.topnav{display:none;background:#fff;border-bottom:1px solid var(--line);padding:0 16px;position:sticky;top:62px;z-index:35;overflow-x:auto}
+nav.topnav a{
+  display:inline-block;padding:14px 14px;color:var(--slate);text-decoration:none;font-size:14px;
+  border-bottom:3px solid transparent;white-space:nowrap
+}
+nav.topnav a.active{color:var(--green-700);border-bottom-color:var(--grass);font-weight:700}
+
+/* ---------- التنقل السفلي (موبايل) ---------- */
+nav.bottomnav{
+  position:fixed;bottom:0;right:0;left:0;height:var(--nav-h);background:#fff;border-top:1px solid var(--line);
+  display:flex;z-index:50;box-shadow:0 -2px 12px rgba(15,23,42,.06);padding-bottom:env(safe-area-inset-bottom)
+}
+nav.bottomnav a{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  text-decoration:none;color:var(--muted);font-size:10.5px
+}
+nav.bottomnav a .ico{font-size:19px;line-height:1}
+nav.bottomnav a.active{color:var(--green-700);font-weight:700}
+
+/* ---------- المحتوى ---------- */
+main{padding:14px 14px calc(var(--nav-h) + 26px);max-width:1100px;margin:0 auto}
+.page-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
+.page-title h2{font-size:18px}
+.page-title .sub{color:var(--muted);font-size:12px}
+
+/* ---------- بطاقات ---------- */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border:1px solid rgba(226,232,240,.8);margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:10px}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(2,1fr)}
+.grid-4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  nav.topnav{display:block}
+  nav.bottomnav{display:none}
+  main{padding-bottom:30px}
+}
+
+/* بطاقة إحصائية */
+.stat{background:#fff;border-radius:14px;padding:13px 14px;box-shadow:var(--shadow);border:1px solid rgba(226,232,240,.8);position:relative;overflow:hidden}
+.stat .lbl{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.stat .val{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.stat .hint{font-size:10.5px;color:var(--muted);margin-top:2px}
+.stat::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--grass)}
+.stat.green::after{background:var(--grass)}
+.stat.amber::after{background:var(--amber)}
+.stat.red::after{background:var(--red)}
+.stat.blue::after{background:var(--blue)}
+.stat.dark::after{background:var(--slate)}
+.stat .val small{font-size:11px;font-weight:600;color:var(--muted)}
+
+/* ---------- أزرار ---------- */
+.btn{
+  border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;
+  background:var(--green-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .06s ease,filter .15s ease;min-height:46px
+}
+.btn:active{transform:scale(.98)}
+.btn.block{width:100%}
+.btn.ghost{background:#fff;color:var(--green-800);border:1.5px solid var(--line)}
+.btn.soft{background:var(--grass-soft);color:var(--green-800)}
+.btn.danger{background:var(--red)}
+.btn.warn{background:var(--amber);color:#3b2600}
+.btn.blue{background:var(--blue)}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:12.5px;border-radius:10px}
+.btn:disabled{opacity:.55;pointer-events:none}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- نماذج ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--slate);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fbfdfc;color:var(--ink)
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--grass);background:#fff}
+.field textarea{min-height:70px;resize:vertical}
+.field .hint{font-size:11px;color:var(--muted);margin-top:4px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- جدول المواعيد ---------- */
+.daybar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.daybar .date-label{flex:1;text-align:center;font-weight:800;font-size:15px}
+.daybar button{background:#fff;border:1.5px solid var(--line);border-radius:12px;width:42px;height:42px;font-size:17px;color:var(--green-800)}
+.slot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:560px){.slot-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:820px){.slot-grid{grid-template-columns:repeat(4,1fr)}}
+.slot{
+  border-radius:12px;padding:9px 10px;border:1.5px solid var(--line);background:#fff;text-align:right;
+  display:flex;flex-direction:column;gap:2px;min-height:66px;position:relative
+}
+.slot .t{font-weight:800;font-size:14px;direction:ltr;text-align:right}
+.slot .s{font-size:11px;color:var(--muted)}
+.slot .p{font-size:11px;font-weight:700;color:var(--green-700)}
+.slot.free{border-color:#bbf7d0;background:#f0fdf4}
+.slot.free:active{background:#dcfce7}
+.slot.booked{background:var(--blue-soft);border-color:#bfdbfe}
+.slot.paid{background:#e0f2fe;border-color:#7dd3fc}
+.slot.tentative{background:var(--amber-soft);border-color:#fde68a}
+.slot.closed{background:#f1f5f9;border-color:#cbd5e1;color:#94a3b8}
+.slot.partial{background:#ede9fe;border-color:#ddd6fe}
+.slot.apology{background:#fff7ed;border-color:#fed7aa}
+.slot.noshow{background:#fee2e2;border-color:#fecaca}
+.slot .badge{position:static;align-self:flex-start;margin-bottom:2px;white-space:nowrap}
+
+/* ---------- شرائح الحالة ---------- */
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.badge.green{background:var(--grass-soft);color:var(--green-800)}
+.badge.blue{background:var(--blue-soft);color:#1e40af}
+.badge.amber{background:var(--amber-soft);color:#92400e}
+.badge.red{background:var(--red-soft);color:#991b1b}
+.badge.gray{background:#f1f5f9;color:var(--slate)}
+.badge.purple{background:#ede9fe;color:#5b21b6}
+
+/* ---------- قوائم ---------- */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;gap:10px;align-items:flex-start}
+.item .main{flex:1;min-width:0}
+.item .title{font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.item .meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.item .side{text-align:left;font-weight:800;font-size:14px;white-space:nowrap}
+.item.clickable:active{background:#f8fafc}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:13px}
+.empty .big{font-size:34px;display:block;margin-bottom:6px;opacity:.5}
+
+/* ---------- جدول ---------- */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.data{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+table.data th{background:#f8fafc;color:var(--slate);font-size:11.5px;font-weight:700;padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.data td{padding:9px 8px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+table.data tr:last-child td{border-bottom:none}
+.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- نافذة منبثقة ---------- */
+.modal-back{
+  position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  padding:0;animation:fade .15s ease
+}
+@media(min-width:640px){.modal-back{align-items:center;padding:20px}}
+.modal{
+  background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;
+  animation:up .18s ease;padding-bottom:env(safe-area-inset-bottom)
+}
+@media(min-width:640px){.modal{border-radius:20px}}
+.modal-head{position:sticky;top:0;background:#fff;padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;z-index:2}
+.modal-head h3{font-size:16px}
+.modal-head button{background:none;border:none;font-size:20px;color:var(--muted);padding:4px 8px}
+.modal-body{padding:16px}
+.modal-foot{position:sticky;bottom:0;background:#fff;padding:12px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:640px){.modal-foot{display:flex;flex-wrap:wrap}}
+.modal-foot .btn{flex:1 1 30%;white-space:nowrap}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* ---------- تنبيهات ---------- */
+#toasts{position:fixed;bottom:calc(var(--nav-h) + 14px);right:14px;left:14px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{
+  background:var(--ink);color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;
+  box-shadow:var(--shadow-lg);animation:up .2s ease
+}
+.toast.ok{background:var(--green-700)}
+.toast.err{background:var(--red)}
+.toast.warn{background:#b45309}
+@media(min-width:720px){#toasts{right:auto;width:360px;bottom:20px}}
+
+/* ---------- تحميل ---------- */
+#loading{position:fixed;inset:0;background:rgba(255,255,255,.65);z-index:150;display:none;place-items:center}
+#loading.on{display:grid}
+.spinner{width:38px;height:38px;border-radius:50%;border:4px solid var(--grass-soft);border-top-color:var(--green-600);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn .spinner{width:16px;height:16px;border-width:2px;margin-inline-end:6px}
+
+/* ---------- شرائح تصفية ---------- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.chip{
+  background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:12.5px;
+  color:var(--slate);white-space:nowrap;font-weight:600
+}
+.chip.active{background:var(--green-700);border-color:var(--green-700);color:#fff}
+
+/* ---------- تنبيه معلومات ---------- */
+.notice{display:flex;gap:10px;padding:12px 14px;border-radius:13px;font-size:12.5px;line-height:1.55;margin-bottom:14px}
+.notice.warn{background:var(--amber-soft);color:#78350f;border:1px solid #fde68a}
+.notice.info{background:var(--blue-soft);color:#1e3a8a;border:1px solid #bfdbfe}
+.notice.ok{background:var(--grass-soft);color:#14532d;border:1px solid #bbf7d0}
+
+/* ---------- سطر تفاصيل ---------- */
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #eef2f7;font-size:13.5px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--muted);font-size:12.5px}
+.kv .v{font-weight:700;text-align:left}
+.kv.total .v{font-size:17px;color:var(--green-800)}
+
+.hr-day{border-bottom:1px solid #f1f5f9;padding:8px 0}
+.hr-day:last-child{border-bottom:none}
+.hr-name{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;margin-bottom:6px}
+.hr-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.hr-open-lbl{font-size:12px;color:var(--slate);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.hr-open-lbl input{width:auto}
+.hr-times{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.hr-times input[type=time]{flex:1;min-width:0;width:100%;padding:7px 6px;border:1.5px solid var(--line);border-radius:9px;font-size:13px;direction:ltr;text-align:center}
+.hr-times span{font-size:11px;color:var(--muted)}
+
+/* ---------- طباعة ---------- */
+#print-area{display:none}
+@media print{
+  body{background:#fff}
+  header.appbar,nav.topnav,nav.bottomnav,#toasts,#loading,main{display:none!important}
+  #print-area{display:block;padding:10px;font-size:13px}
+  #print-area h1{font-size:20px;text-align:center;margin-bottom:4px}
+  #print-area .print-sub{text-align:center;color:#555;font-size:12px;margin-bottom:14px}
+  #print-area table{width:100%;border-collapse:collapse;margin-top:10px}
+  #print-area th,#print-area td{border:1px solid #999;padding:6px;text-align:right;font-size:12px}
+  #print-area .sig{margin-top:26px;display:flex;justify-content:space-between;font-size:12px}
+}
+
+/* شاشة مباريات اليوم */
+.matches{display:flex;flex-direction:column;gap:10px}
+.match{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05);cursor:pointer}
+.match:active{transform:scale(.995)}
+.m-time{min-width:74px;text-align:center;background:#f0fdf4;border:1px solid #dcfce7;border-radius:12px;padding:6px 4px}
+.m-from{font-weight:900;font-size:20px;color:#14532d;line-height:1.1}
+.m-to{font-size:12px;color:#64748b;direction:ltr}
+.m-body{flex:1;min-width:0}
+.m-team{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:11px}
+.m-cust{color:#64748b}
+.m-side{text-align:left;min-width:88px}
+.m-rem{font-weight:900;font-size:15px}
+.m-remlbl{font-size:10px;color:#94a3b8}
+.m-wa{margin-top:4px;font-size:11px;padding:4px 8px}
+@media(max-width:400px){.m-from{font-size:18px}.m-team{font-size:15px}.m-time{min-width:64px}}
+
+</style>
+<script src="offline.js"></script>
+</head>
+<body>
+
+<!-- ================= شاشة الدخول ================= -->
+<div id="login-screen">
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="login-logo">⚽</div>
+    <h1 id="login-title">ملعب المليجي لكرة القدم</h1>
+    <div class="sub">نظام إدارة الحجوزات والساعات والإيرادات</div>
+
+    <div class="field">
+      <label for="login-user">اسم المستخدم</label>
+      <input id="login-user" name="username" type="text" autocapitalize="none" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="login-pass">كلمة المرور</label>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div id="login-error" class="notice warn" style="display:none"></div>
+    <button class="btn block" id="login-btn" type="submit">دخول</button>
+    <div class="hint" style="text-align:center;color:#64748b;font-size:11.5px;margin-top:14px">
+      الدخول متاح لصاحب الملعب والمسؤولين المصرح لهم فقط
+    </div>
+    <button type="button" class="btn ghost block" id="login-install" style="margin-top:12px">⬇️ تثبيت التطبيق على الشاشة الرئيسية</button>
+  </form>
+</div>
+
+<!-- ================= التطبيق ================= -->
+<div id="app" style="display:none">
+  <header class="appbar">
+    <div class="logo">⚽</div>
+    <div class="titles">
+      <h1 id="brand">ملعب المليجي لكرة القدم</h1>
+      <span id="brand-sub">نظام إدارة الحجوزات والساعات والإيرادات</span>
+    </div>
+    <button class="btn ghost sm" id="install-btn" style="display:none;margin-inline-end:8px;background:#fff;color:#14532d" title="تثبيت التطبيق">⬇️ تثبيت</button>
+    <button class="user-chip" id="user-chip" title="الحساب">
+      <span id="user-name">—</span>
+      <span style="opacity:.7">▾</span>
+    </button>
+  </header>
+
+  <nav class="topnav" id="topnav"></nav>
+
+  <main id="view"></main>
+
+  <nav class="bottomnav" id="bottomnav"></nav>
+</div>
+
+<div id="toasts"></div>
+<div id="loading"><div class="spinner"></div></div>
+<div id="modal-root"></div>
+<div id="print-area"></div>
+
+<script>
+/* ============================================================
+   ملعب المليجي — الجزء الأساسي: الحالة، الاتصال بالخادم، الدخول،
+   التنقل، لوحة التحكم، وجدول المواعيد.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var S = {
+    token: null, user: null, settings: null, route: '', currency: 'جنيه',
+    stadium: 'ملعب المليجي لكرة القدم', configured: true, loading: 0
+  };
+  /* رقم نسخة التطبيق — بيتقارن مع version.json عشان أي جهاز شغال على نسخة قديمة يحدّث نفسه فورًا */
+  var BUILD = '2026-12-22.0630';
+  var NAV = [
+    { hash: '#/today', label: 'مباريات اليوم', icon: '⚽' },
+    { hash: '#/dashboard', label: 'الرئيسية', icon: '🏠' },
+    { hash: '#/schedule', label: 'المواعيد', icon: '🗓️' },
+    { hash: '#/bookings', label: 'الحجوزات', icon: '📋' },
+    { hash: '#/reports', label: 'التقارير', icon: '📊' },
+    { hash: '#/settings', label: 'الإعدادات', icon: '⚙️' }
+  ];
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* ---------------- أدوات ---------------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(v) {
+    return String(v === undefined || v === null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function num(v, d) { var n = Number(v); return isNaN(n) ? (d || 0) : n; }
+  function money(v) {
+    var n = Math.round(num(v) * 100) / 100;
+    return n.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + S.currency;
+  }
+  function hours(v) { return (Math.round(num(v) * 10) / 10).toLocaleString('en-US') + ' س'; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr(d) {
+    var x = d || new Date();
+    return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());
+  }
+  function addDaysStr(s, n) {
+    var p = s.split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() + n);
+    return todayStr(d);
+  }
+  function dayName(s) {
+    var p = s.split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return DAYS[d.getDay()];
+  }
+  function fmtDate(s) {
+    if (!s) return '—';
+    var p = String(s).slice(0, 10).split('-');
+    if (p.length !== 3) return s;
+    return dayName(s) + ' ' + Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+  }
+  function fmtShort(s) {
+    if (!s) return '—';
+    var p = String(s).slice(0, 10).split('-');
+    if (p.length !== 3) return s;
+    return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1];
+  }
+  /* ---------------- تثبيت التطبيق (PWA) ---------------- */
+  var INSTALL_EVENT = null;
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var IS_STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  function initInstall() {
+    var btn = document.getElementById('install-btn');
+    /* الزرار بيظهر دايمًا (طول ما التطبيق مش متثبت) — قبل كده كان مستخبي لو المتصفح ما بعتش beforeinstallprompt،
+       وده بيحصل جوه المتصفحات الداخلية (واتساب/فيسبوك) فالمستخدم ما كانش بيلاقي أي طريقة يثبّت */
+    if (btn) btn.style.display = IS_STANDALONE ? 'none' : '';
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      INSTALL_EVENT = e;
+      if (btn) btn.style.display = '';
+      try { localStorage.setItem('malegy_installable', '1'); } catch (err) {}
+    });
+    window.addEventListener('appinstalled', function () {
+      INSTALL_EVENT = null;
+      if (btn) btn.style.display = 'none';
+      try { localStorage.removeItem('malegy_installable'); } catch (err) {}
+      toast('تم تثبيت التطبيق على جهازك', 'ok');
+    });
+    try { if (localStorage.getItem('malegy_installable') === '1' && btn) btn.style.display = ''; } catch (err) {}
+    if (btn) btn.addEventListener('click', promptInstall);
+  }
+
+  function isInApp() {
+    return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Twitter|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent || '');
+  }
+  function appLink() {
+    try { return location.origin + location.pathname; } catch (e) { return 'https://abou-khadyga.github.io/malegy-stadium/'; }
+  }
+  function copyAppLink() {
+    var link = appLink();
+    function fallback() {
+      var t = document.createElement('textarea');
+      t.value = link;
+      t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      t.remove();
+      toast('اتنسخ اللينك — الصقه في كروم', 'ok');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () { toast('اتنسخ اللينك — الصقه في كروم', 'ok'); }, fallback);
+    } else { fallback(); }
+  }
+
+  function installHelpHtml() {
+    if (IS_STANDALONE) {
+      return '<div class="notice ok"><span>✅</span><div>التطبيق متثبت بالفعل على الجهاز ده.</div></div>';
+    }
+    var link = appLink();
+    var head = '';
+    if (isInApp()) {
+      head = '<div class="notice warn"><span>⚠️</span><div>إنت فاتح اللينك جوه تطبيق تاني (واتساب أو فيسبوك أو انستجرام). التثبيت ما بيشتغلش من جوه التطبيقات دي — لازم تفتح اللينك في كروم الأول.</div></div>';
+    }
+    var steps;
+    if (IS_IOS) {
+      steps = '<div><div class="kv"><span class="k">١</span><span class="v">افتح اللينك من سفاري (مش من واتساب أو فيسبوك)</span></div>' +
+        '<div class="kv"><span class="k">٢</span><span class="v">دوس زرار المشاركة (المربع اللي فيه سهم طالع) في تحت</span></div>' +
+        '<div class="kv"><span class="k">٣</span><span class="v">اختار «إضافة إلى الشاشة الرئيسية»</span></div>' +
+        '<div class="kv"><span class="k">٤</span><span class="v">دوس «إضافة» — هيظهر أيقونة ملعب المليجي على شاشتك</span></div></div>';
+    } else {
+      steps = '<div><div class="kv"><span class="k">١</span><span class="v">افتح اللينك من كروم (مش من واتساب أو فيسبوك)</span></div>' +
+        '<div class="kv"><span class="k">٢</span><span class="v">دوس على النقط التلاتة ⋮ فوق على اليمين</span></div>' +
+        '<div class="kv"><span class="k">٣</span><span class="v">اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</span></div>' +
+        '<div class="kv"><span class="k">٤</span><span class="v">دوس «تثبيت» — هيظهر أيقونة ملعب المليجي زي أي تطبيق</span></div>' +
+        '<div class="notice info" style="margin-top:10px"><span>ℹ️</span><div>لو مش لاقي «تثبيت التطبيق» في القائمة، استخدم «إضافة إلى الشاشة الرئيسية» — نفس النتيجة.</div></div></div>';
+    }
+    var chromeBtn = IS_IOS ? '' :
+      '<a class="btn block" href="intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end">افتح اللينك في كروم</a>';
+    return head + steps +
+      '<div class="btn-row" style="margin-top:12px">' + chromeBtn +
+      '<button class="btn ghost" data-copy-link="1">انسخ اللينك</button></div>' +
+      '<div class="hint" style="font-size:11px;color:#64748b;margin-top:8px;direction:ltr;word-break:break-all">' + esc(link) + '</div>';
+  }
+
+  function promptInstall() {
+    if (INSTALL_EVENT) {
+      INSTALL_EVENT.prompt();
+      var ev = INSTALL_EVENT;
+      INSTALL_EVENT = null;
+      try { ev.userChoice.then(function (c) { if (c && c.outcome === 'accepted') toast('تمام، جاري التثبيت', 'ok'); }); } catch (e) {}
+      return;
+    }
+    modal('تثبيت التطبيق على الموبايل', installHelpHtml(), '<button class="btn ghost" data-close2="1">تمام</button>');
+  }
+
+  /* ---------------- تذكير واتساب ---------------- */
+  /** يحوّل رقم الموبايل لصيغة دولية للواتساب: 01xxxxxxxxx ← 201xxxxxxxxx */
+  function waNumber(phone) {
+    var s = String(phone || '').replace(/[^0-9+]/g, '');
+    if (!s) return '';
+    if (s.charAt(0) === '+') s = s.slice(1);
+    if (/^00/.test(s)) s = s.slice(2);
+    if (/^0\d{10}$/.test(s)) return '20' + s.slice(1);
+    if (/^1\d{9}$/.test(s)) return '20' + s;
+    if (/^20\d{10}$/.test(s)) return s;
+    if (/^\d{10,15}$/.test(s)) return s;
+    return '';
+  }
+
+  /** نص رسالة التذكير بالعامية */
+  function waMessage(b) {
+    var name = (b.team || b.customerName || '').trim();
+    var when = '';
+    if (b.date) {
+      when = ' يوم ' + dayName(b.date) + ' ' + fmtShort(b.date);
+    }
+    var msg = 'أهلاً ' + name + '، تذكير بحجزكم في ملعب المليجي' + when +
+      ' من ' + b.from + ' لـ ' + b.to + '.';
+    if (Number(b.remaining) > 0.004) msg += ' المتبقي ' + Math.round(Number(b.remaining)) + ' ' + (S.currency || 'جنيه') + '.';
+    msg += ' شكراً.';
+    return msg;
+  }
+
+  /** رابط واتساب جاهز، أو سلسلة فاضية لو الرقم مش صالح */
+  function waLink(b) {
+    var n = waNumber(b && b.phone);
+    if (!n) return '';
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(waMessage(b));
+  }
+
+  /** تاريخ ووقت مقروء بالعربي: بيقبل ISO أو Date.toString() أو Date */
+  function fmtDateTime(v) {
+    if (!v) return '—';
+    var d = (v instanceof Date) ? v : new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    var s = todayStr(d);
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return fmtDate(s) + ' — ' + h12 + ':' + pad(m) + ' ' + ap;
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
+  }
+  function debounce(fn, ms) {
+    var t;
+    return function () {
+      var a = arguments, c = this;
+      clearTimeout(t);
+      t = setTimeout(function () { fn.apply(c, a); }, ms);
+    };
+  }
+
+  /* ---------------- الاتصال بالخادم ---------------- */
+  /**
+   * طبقة الاتصال: نفس الكود يشتغل في وضعين —
+   * ١) داخل Apps Script (google.script.run)  ٢) مستضاف على GitHub Pages (JSONP عبر window.API_URL).
+   */
+  function apiCall(action, payload) {
+    var p = payload || {};
+    if (window.MalegyOffline && window.MalegyOffline.intercept) {
+      return window.MalegyOffline.intercept(action, p, rawApiCall);
+    }
+    return rawApiCall(action, p);
+  }
+
+  function rawApiCall(action, payload) {
+    return transport(action, payload || {}).then(function (res) {
+      if (!res) throw new Error('رد غير متوقع من الخادم');
+      if (res.ok === false) {
+        var err = new Error((res.error && res.error.message) || 'خطأ غير معروف');
+        err.code = res.error && res.error.code;
+        if (err.code === 'UNAUTHENTICATED') forceLogout(err.message);
+        throw err;
+      }
+      return res.data;
+    });
+  }
+
+  function transport(action, payload) {
+    if (window.API_URL) return postCall(action, payload);
+    return new Promise(function (resolve, reject) {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        reject(new Error('لا يوجد اتصال بالخادم'));
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function () {
+          reject(new Error('تعذر الاتصال بالخادم. اتأكد من الإنترنت وجرّب تاني.'));
+        })
+        .api(action, S.token, payload);
+    });
+  }
+
+  /**
+   * نداء الخادم من صفحة GitHub Pages: POST بسيط (text/plain) عشان ما يحصلش preflight،
+   * والرد JSON. لو الاتصال فشل لأي سبب، بنرجع لـ JSONP كخطة بديلة.
+   */
+  function postCall(action, payload) {
+    var body = JSON.stringify({
+      api: 1,
+      action: action,
+      token: S.token || '',
+      payload: payload || {}
+    });
+    var opts = {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body,
+      redirect: 'follow'
+    };
+    return fetch(window.API_URL, opts)
+      .then(function (r) { return r.json(); })
+      .catch(function () { return jsonpCall(action, payload); });
+  }
+
+  function jsonpCall(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'mlgcb_' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      var sep = window.API_URL.indexOf('?') === -1 ? '?' : '&';
+      var url = window.API_URL + sep +
+        'api=1&action=' + encodeURIComponent(action) +
+        '&token=' + encodeURIComponent(S.token || '') +
+        '&payload=' + encodeURIComponent(JSON.stringify(payload || {})) +
+        '&callback=' + cb;
+      var script = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        finish();
+        reject(new Error('الخادم اتأخر في الرد. جرّب تاني.'));
+      }, 8000);
+      function finish() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cb] = function (res) { finish(); resolve(res); };
+      script.onerror = function () { finish(); reject(new Error('تعذر الاتصال بالخادم. اتأكد من الإنترنت.')); };
+      script.src = url;
+      document.body.appendChild(script);
+    });
+  }
+
+  /* ---------------- تحميل وتنبيهات ---------------- */
+  function busy(on) {
+    S.loading += on ? 1 : -1;
+    if (S.loading < 0) S.loading = 0;
+    $('#loading').classList.toggle('on', S.loading > 0);
+  }
+  function toast(msg, type) {
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    $('#toasts').appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity .3s';
+      setTimeout(function () { el.remove(); }, 320);
+    }, type === 'err' ? 5200 : 3200);
+  }
+  function fail(e) { toast((e && e.message) || 'حدث خطأ', 'err'); }
+
+  /* ---------------- نافذة منبثقة ---------------- */
+  function modal(title, bodyHTML, footHTML) {
+    closeModal();
+    var root = $('#modal-root');
+    root.innerHTML =
+      '<div class="modal-back"><div class="modal">' +
+        '<div class="modal-head"><h3>' + title + '</h3><button data-close="1" aria-label="إغلاق">✕</button></div>' +
+        '<div class="modal-body">' + bodyHTML + '</div>' +
+        (footHTML ? '<div class="modal-foot">' + footHTML + '</div>' : '') +
+      '</div></div>';
+    $('.modal-back', root).addEventListener('click', function (e) {
+      if (e.target === this) closeModal();
+    });
+    $('[data-close]', root).addEventListener('click', closeModal);
+    return root;
+  }
+  function closeModal() { $('#modal-root').innerHTML = ''; }
+
+  function confirmBox(title, msg, okLabel, danger) {
+    return new Promise(function (resolve) {
+      modal(title, '<div style="font-size:14px;line-height:1.7">' + msg + '</div>',
+        '<button class="btn ghost" data-x="no">إلغاء</button>' +
+        '<button class="btn ' + (danger ? 'danger' : '') + '" data-x="yes">' + okLabel + '</button>');
+      $('#modal-root').addEventListener('click', function h(e) {
+        var b = e.target.closest('[data-x]');
+        if (!b) return;
+        $('#modal-root').removeEventListener('click', h);
+        closeModal();
+        resolve(b.getAttribute('data-x') === 'yes');
+      });
+    });
+  }
+
+  /* ---------------- طباعة وتصدير ---------------- */
+  function printHTML(html) {
+    $('#print-area').innerHTML = html;
+    window.print();
+  }
+  function csvDownload(filename, rows) {
+    var csv = rows.map(function (r) {
+      return r.map(function (c) {
+        var s = String(c === undefined || c === null ? '' : c);
+        return '"' + s.replace(/"/g, '""') + '"';
+      }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  /* ---------------- الدخول والخروج ---------------- */
+  function showLogin() {
+    $('#app').style.display = 'none';
+    $('#login-screen').style.display = 'flex';
+  }
+  function showApp() {
+    if (!S.token) { showLogin(); return; }   /* لو خرج من الحساب، ما نرجّعش الشاشة تاني */
+    $('#login-screen').style.display = 'none';
+    $('#app').style.display = 'block';
+    $('#user-name').textContent = (S.user && S.user.name) || '';
+    $('#brand').textContent = S.stadium;
+    buildNavs();
+  }
+  function forceLogout(msg) {
+    S.token = null; S.user = null;
+    try { localStorage.removeItem('malegy_token'); } catch (e) {}
+    if (window.MalegyOffline && window.MalegyOffline.clear) { try { window.MalegyOffline.clear(); } catch (e2) {} }
+    showLogin();
+    if (msg) toast(msg, 'warn');
+  }
+  function logout() {
+    /* الخروج فوري على الجهاز: بنبعت إبلاغ للسيرفر في الخلفية من غير ما نستنى الرد.
+       قبل كده كان بيستنى رد السيرفر (٣–١٠ ثواني) فالزرار كان بيبان كأنه مش شغال. */
+    var sent = null;
+    try { sent = rawApiCall('logout', {}); } catch (e) { sent = null; }
+    if (sent && sent.catch) sent.catch(function () {});
+    forceLogout('تم تسجيل الخروج');
+  }
+
+  function login(username, password) {
+    busy(true);
+    return apiCall('login', { username: username, password: password })
+      .then(function (data) {
+        S.token = data.token;
+        S.user = data.user;
+        try { localStorage.setItem('malegy_token', data.token); } catch (e) {}
+        return loadSettings();
+      })
+      .then(function () {
+        showApp();
+        go('#/dashboard');
+      })
+      .finally(function () { busy(false); });
+  }
+
+  function loadSettings() {
+    return apiCall('getSettings', {}).then(function (s) {
+      S.settings = s;
+      S.currency = (s.settings && s.settings.currency) || 'جنيه';
+      S.stadium = (s.settings && s.settings.stadium_name) || 'ملعب المليجي لكرة القدم';
+      S.configured = !!s.configured;
+      if ($('#brand')) $('#brand').textContent = S.stadium;
+      return s;
+    });
+  }
+
+  /* ---------------- التنقل ---------------- */
+  function buildNavs() {
+    var cur = S.route;
+    $('#topnav').innerHTML = NAV.map(function (n) {
+      return '<a href="' + n.hash + '" class="' + (cur.indexOf(n.hash) === 0 ? 'active' : '') + '">' + n.label + '</a>';
+    }).join('');
+    $('#bottomnav').innerHTML = NAV.map(function (n) {
+      return '<a href="' + n.hash + '" class="' + (cur.indexOf(n.hash) === 0 ? 'active' : '') + '">' +
+        '<span class="ico">' + n.icon + '</span><span>' + n.label + '</span></a>';
+    }).join('');
+  }
+  function go(hash) {
+    if (location.hash === hash) render();
+    else location.hash = hash;
+  }
+  function parseHash() {
+    var h = location.hash || '#/today';
+    var parts = h.split('?');
+    var path = parts[0];
+    var params = {};
+    if (parts[1]) {
+      parts[1].split('&').forEach(function (kv) {
+        var p = kv.split('=');
+        params[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+      });
+    }
+    return { path: path, params: params };
+  }
+
+  function render() {
+    var r = parseHash();
+    S.route = r.path;
+    buildNavs();
+    var view = $('#view');
+    view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+    var fn = ROUTES[r.path] || ROUTES['#/dashboard'];
+    Promise.resolve(fn(r.params)).catch(function (e) {
+      view.innerHTML = '<div class="notice warn">' + esc(e.message) + '</div>';
+    });
+  }
+
+  /* ============================================================
+     لوحة التحكم
+     ============================================================ */
+  function viewDashboard() {
+    var date = todayStr();
+    return apiCall('dashboard', { date: date }).then(function (d) {
+      S.configured = d.configured;
+      var t = d.today;
+      var html = '';
+      html += '<div class="page-title"><div><h2>لوحة التحكم</h2><div class="sub">' + fmtDate(date) + '</div></div>' +
+        '<button class="btn sm" data-act="new-booking">＋ حجز جديد</button></div>';
+
+      if (!d.configured) {
+        html += '<div class="notice warn"><span>⚠️</span><div><b>لسه على الأسعار وساعات العمل التجريبية.</b><br>' +
+          'سعر الساعة التجريبي ' + money((S.settings && S.settings.settings.default_rate) || 200) +
+          ' وساعات العمل ٣ العصر – ١١ بالليل. اضبط قيمك الحقيقية من الإعدادات قبل أول استخدام.</div></div>';
+      }
+      if (!d.isOpenToday) {
+        html += '<div class="notice info"><span>🚪</span><div>الملعب مقفول النهارده حسب ساعات العمل المسجلة.</div></div>';
+      }
+
+      html += '<div class="grid grid-4" style="margin-bottom:14px">' +
+        stat('حجوزات اليوم', t.bookings, 'حجز', 'green') +
+        stat('ساعات محجوزة', hours(t.hoursBooked), 'من ' + hours(t.hoursAvailable), 'blue') +
+        stat('قيمة حجوزات اليوم', money(t.gross), t.tentative ? 'مبدئي ' + money(t.tentative) : 'مؤكدة', 'dark') +
+        stat('المحصّل', money(t.collected), 'على حجوزات اليوم', 'green') +
+        stat('المتبقي للتحصيل', money(t.due), 'مستحق على العملاء', 'amber') +
+        stat('ملغاة اليوم', t.cancelled, t.cancelledValue ? money(t.cancelledValue) : '—', 'red') +
+        stat('نسبة الإشغال', t.occupancy + '%', hours(t.hoursBooked) + ' من ' + hours(t.hoursAvailable), 'blue') +
+        stat('صافي نقد اليوم', money(t.net), 'داخل ' + money(t.cashIn) + ' − مصروفات ' + money(t.expenses), 'dark') +
+        '</div>';
+
+      html += '<div class="card"><h3>⏭️ أقرب الحجوزات القادمة</h3>';
+      if (!d.upcoming.length) {
+        html += '<div class="empty"><span class="big">📅</span>مفيش حجوزات قادمة مسجلة</div>';
+      } else {
+        html += '<div class="list">' + d.upcoming.map(function (b) {
+          return '<div class="item clickable" data-act="open-booking" data-id="' + esc(b.id) + '">' +
+            '<div class="main"><div class="title">' + esc(b.customerName) + ' ' + statusBadge(b.status) + '</div>' +
+            '<div class="meta"><span>📅 ' + fmtShort(b.date) + ' — ' + dayName(b.date) + '</span>' +
+            '<span>⏰ ' + b.from + ' – ' + b.to + '</span>' +
+            (b.team ? '<span>👥 ' + esc(b.team) + '</span>' : '') + '</div></div>' +
+            '<div class="side">' + money(b.total) + '<div style="font-size:11px;font-weight:600;color:#64748b">' + payBadge(b.payState) + '</div></div>' +
+            '</div>';
+        }).join('') + '</div>';
+      }
+      html += '</div>';
+
+      var m = d.month;
+      html += '<div class="card"><h3>📅 ملخص الشهر الحالي</h3>' +
+        '<div class="grid grid-2">' +
+        stat('قيمة الحجوزات', money(m.gross), m.bookings + ' حجز', 'dark') +
+        stat('المحصّل على الحجوزات', money(m.collected), '', 'green') +
+        stat('النقد الداخل', money(m.cashIn), 'بعد الاستردادات', 'blue') +
+        stat('المصروفات', money(m.expenses), '', 'red') +
+        stat('صافي النقد', money(m.net), '', 'green') +
+        stat('ساعات اللعب', hours(m.hoursBooked), 'إشغال ' + m.occupancy + '%', 'blue') +
+        '</div>' +
+        '<div class="btn-row" style="margin-top:12px"><button class="btn ghost sm" data-act="go" data-href="#/reports">كل التقارير</button></div>' +
+        '</div>';
+
+      $('#view').innerHTML = html;
+    });
+  }
+
+  function stat(label, val, hint, color) {
+    return '<div class="stat ' + (color || '') + '"><div class="lbl">' + label + '</div>' +
+      '<div class="val">' + val + '</div>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+  }
+  function statusBadge(s) {
+    var map = { 'مبدئي': 'amber', 'مؤكد': 'blue', 'مكتمل': 'green', 'ملغي': 'red', 'لم يحضر': 'gray' };
+    return '<span class="badge ' + (map[s] || 'gray') + '">' + esc(s) + '</span>';
+  }
+  function payBadge(p) {
+    var map = { 'غير مدفوع': 'red', 'مدفوع جزئيًا': 'amber', 'مدفوع بالكامل': 'green' };
+    return '<span class="badge ' + (map[p] || 'gray') + '">' + esc(p || '') + '</span>';
+  }
+
+  /* ============================================================
+     جدول المواعيد
+     ============================================================ */
+  /* ============================================================
+     مباريات اليوم — شاشة سريعة للملعب
+     ============================================================ */
+  function viewToday(params) {
+    var date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayStr();
+    var isToday = (date === todayStr());
+    return apiCall('daySchedule', { date: date }).then(function (d) {
+      var list = (d.bookings || []).filter(function (b) { return b.status !== 'ملغي'; })
+        .sort(function (a, b) { return String(a.from).localeCompare(String(b.from)); });
+      var h = '';
+      h += '<div class="page-title"><div><h2>' + (isToday ? 'مباريات النهارده' : 'مباريات ' + fmtDate(date)) + '</h2>' +
+        '<div class="sub">' + fmtDate(date) + ' — ' + list.length + ' مباراة</div></div>' +
+        '<button class="btn sm" data-act="new-booking" data-date="' + date + '">＋ حجز</button></div>';
+
+      h += '<div class="btn-row" style="margin-bottom:12px">' +
+        '<button class="btn ' + (isToday ? '' : 'ghost') + ' sm" data-act="today-jump" data-date="' + todayStr() + '">مباريات النهارده</button>' +
+        '<button class="btn ' + (!isToday ? '' : 'ghost') + ' sm" data-act="today-jump" data-date="' + addDaysStr(todayStr(), 1) + '">مباريات بكرة</button>' +
+        (isToday ? '' : '<button class="btn ghost sm" data-act="today-jump" data-date="' + date + '">‹ رجوع</button>') +
+        '</div>';
+
+      if (!list.length) {
+        h += '<div class="card"><div class="empty"><span class="big">📅</span>' +
+          (isToday ? 'مفيش مباريات النهارده' : 'مفيش مباريات في اليوم ده') + '</div>' +
+          '<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" data-act="new-booking" data-date="' + date + '">＋ احجز مباراة</button></div></div>';
+      } else {
+        h += '<div class="matches">' + list.map(function (b) {
+          var rem = Number(b.remaining) > 0.004;
+          return '<div class="match" data-act="open-booking" data-id="' + esc(b.id) + '">' +
+            '<div class="m-time"><div class="m-from" dir="ltr">' + esc(b.from) + '</div>' +
+            '<div class="m-to" dir="ltr">' + esc(b.to) + '</div></div>' +
+            '<div class="m-body">' +
+            '<div class="m-team">' + (b.seriesId ? '🔁 ' : '') + esc(b.team || b.customerName) + '</div>' +
+            '<div class="m-meta">' + statusBadge(b.status) + ' ' + payBadge(b.payState) +
+            (b.team && b.customerName && b.team !== b.customerName ? '<span class="m-cust">' + esc(b.customerName) + '</span>' : '') + '</div>' +
+            '</div>' +
+            '<div class="m-side">' +
+            '<div class="m-rem" style="color:' + (rem ? '#b45309' : '#166534') + '">' + (rem ? money(b.remaining) : 'مدفوع') + '</div>' +
+            '<div class="m-remlbl">' + (rem ? 'المتبقي' : '') + '</div>' +
+            (b.status !== 'ملغي' ? '<button class="btn ghost sm m-wa" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>' : '') +
+            '</div></div>';
+        }).join('') + '</div>';
+        h += '<div class="card" style="margin-top:12px"><div style="font-size:12px;color:#64748b">دوس على أي مباراة تشوف التفاصيل الكاملة وتعدّل أو تحصّل أو تبعت واتساب.</div></div>';
+      }
+
+      $('#view').innerHTML = h;
+    });
+  }
+
+  function viewSchedule(params) {
+    var date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayStr();
+    return apiCall('daySchedule', { date: date }).then(function (d) {
+      var h = '';
+      h += '<div class="page-title"><div><h2>المواعيد</h2><div class="sub">' + d.dayName + ' ' + fmtShort(date) + '</div></div>' +
+        '<div class="btn-row"><button class="btn ghost sm" data-act="close-slot" data-date="' + date + '">إغلاق فترة</button>' +
+        '<button class="btn sm" data-act="new-booking" data-date="' + date + '">＋ حجز</button></div></div>';
+
+      h += '<div class="card" style="padding:12px">' +
+        '<div class="daybar">' +
+        '<button data-act="day-move" data-date="' + addDaysStr(date, -1) + '">‹</button>' +
+        '<div class="date-label">' + fmtDate(date) + '</div>' +
+        '<button data-act="day-move" data-date="' + addDaysStr(date, 1) + '">›</button>' +
+        '</div>' +
+        '<div class="field-row" style="align-items:center">' +
+        '<input type="date" id="date-pick" value="' + date + '">' +
+        '<button class="btn ghost sm" data-act="day-move" data-date="' + todayStr() + '">النهارده</button>' +
+        '</div>' +
+        '<div class="grid grid-3" style="margin-top:12px">' +
+        stat('حجوزات', d.summary.bookings, '', 'green') +
+        stat('ساعات محجوزة', hours(d.summary.hoursBooked), 'من ' + hours(d.summary.hoursAvailable), 'blue') +
+        stat('قيمة الحجوزات', money(d.summary.gross), '', 'dark') +
+        stat('إشغال', d.summary.occupancy + '%', 'محصّل ' + money(d.summary.collected), 'blue') +
+        '</div>' +
+        '</div>';
+
+      if (!d.isOpen) {
+        h += '<div class="notice info"><span>🚪</span><div>الملعب مقفول في اليوم ده حسب ساعات العمل. تقدر تفتحه من الإعدادات.</div></div>';
+      }
+
+      h += '<div class="card"><h3>الفترات</h3>';
+      if (!d.slots.length) {
+        h += '<div class="empty"><span class="big">🚫</span>مفيش فترات عمل محددة لليوم ده</div>';
+      } else {
+        h += '<div class="slot-grid">' + d.slots.map(function (s) {
+          var cls = 'free', badge = '', sub = 'متاح';
+          if (s.status === 'مغلق') { cls = 'closed'; badge = '<span class="badge gray">مغلق</span>'; sub = s.closureReason || 'إغلاق'; }
+          else if (s.status === 'محجوز جزئيًا') { cls = 'partial'; badge = '<span class="badge purple">جزئي</span>'; sub = s.booking ? esc(s.booking.customerName) : ''; }
+          else if (s.status === 'مبدئي') { cls = 'tentative'; badge = '<span class="badge amber">مبدئي</span>'; sub = s.booking ? esc(s.booking.customerName) : ''; }
+          else if (s.status === 'اعتذار') {
+            cls = 'apology';
+            badge = '<span class="badge amber">معروضة للإيجار</span>';
+            sub = 'اعتذار — ' + (s.apology ? esc(s.apology.team || s.apology.customerName) : '');
+          }
+          else if (s.status === 'لم يحضر') {
+            cls = 'noshow';
+            badge = '<span class="badge red">لم يحضر</span>';
+            sub = s.booking ? esc(s.booking.customerName) : '';
+          }
+          else if (s.status === 'محجوز') {
+            cls = (s.payState === 'مدفوع بالكامل') ? 'paid' : 'booked';
+            badge = '<span class="badge ' + (s.payState === 'مدفوع بالكامل' ? 'green' : 'blue') + '">' + esc(s.payState || 'محجوز') + '</span>';
+            sub = (s.series ? '🔁 ' : '') + (s.booking ? esc(s.booking.team || s.booking.customerName) : '');
+          }
+          var act = (s.status === 'متاح' || s.status === 'اعتذار') ? 'data-act="new-booking" data-date="' + date + '" data-from="' + s.from + '" data-to="' + s.to + '"'
+            : (s.booking ? 'data-act="open-booking" data-id="' + esc(s.booking.id) + '"' : '');
+          return '<button class="slot ' + cls + '" ' + act + '>' + badge +
+            '<div class="t">' + s.from + ' – ' + s.to + '</div>' +
+            '<div class="s">' + sub + '</div>' +
+            (s.status === 'متاح' ? '<div class="p">' + money(s.price) + '</div>' : '') +
+            '</button>';
+        }).join('') + '</div>';
+      }
+      h += '<div style="margin-top:12px;font-size:11.5px;color:#64748b;display:flex;gap:12px;flex-wrap:wrap">' +
+        '<span>🟢 متاح</span><span>🔵 محجوز</span><span>🟡 مبدئي</span><span>🟠 اعتذار (معروضة)</span><span>🔁 ثابت أسبوعي</span><span>⚪ مغلق</span></div>';
+      h += '</div>';
+
+      var dayBk = (d.bookings || []).filter(function (b) { return b.status !== 'ملغي'; });
+      if (dayBk.length) {
+        window.__dayBookings = dayBk;
+        h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<h3 style="margin:0">حجوزات اليوم</h3>' +
+          '<button class="btn ghost sm" data-act="wa-all">تذكير كل حجوزات اليوم</button></div>' +
+          '<div class="list" style="margin-top:10px">' +
+          dayBk.map(bookingItem).join('') + '</div></div>';
+      } else {
+        window.__dayBookings = [];
+      }
+
+      $('#view').innerHTML = h;
+      var dp = $('#date-pick');
+      if (dp) dp.addEventListener('change', function () { go('#/schedule?date=' + dp.value); });
+    });
+  }
+
+  /** قائمة تذكير جماعية: كل حجوزات اليوم وزرار واتساب لكل واحد */
+  function openWaList() {
+    var list = window.__dayBookings || [];
+    if (!list.length) { toast('مفيش حجوزات في اليوم ده', 'warn'); return; }
+    list = list.filter(function (b) { return b.status !== 'ملغي'; });
+    if (!list.length) { toast('مفيش حجوزات قائمة في اليوم ده', 'warn'); return; }
+    var rows = list.map(function (b) {
+      var link = waLink(b);
+      var ok = !!link;
+      return '<div class="kv"><span class="k">' + esc(b.customerName) +
+        (b.team ? ' <span style="font-size:10.5px;color:#64748b">(' + esc(b.team) + ')</span>' : '') +
+        '<br><span style="font-size:10.5px;color:#64748b"><span dir="ltr">' + esc(b.from) + ' – ' + esc(b.to) + '</span>' +
+        (b.remaining > 0 ? ' — متبقي ' + money(b.remaining) : '') + '</span></span>' +
+        '<span class="v"><button class="btn ' + (ok ? '' : 'ghost') + ' sm" ' +
+        (ok ? 'data-wa="' + esc(link) + '"' : 'disabled style="opacity:.55"') +
+        ' data-name="' + esc(b.customerName) + '">' + (ok ? 'واتساب' : 'رقم ناقص') + '</button></span></div>';
+    }).join('');
+    modal('تذكير كل حجوزات اليوم', rows + '<div class="notice info" style="margin-top:12px"><span>ℹ️</span><div>كل زرار بيفتح واتساب على رقم العميل برسالة جاهزة — إنت اللي بتبعت.</div></div>',
+      '<button class="btn ghost" data-close-wa="1">إغلاق</button>');
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close-wa]')) { closeModal(); return; }
+      var b2 = e.target.closest('[data-wa]');
+      if (b2) {
+        var l = b2.getAttribute('data-wa');
+        if (!l) { toast('رقم موبايل ' + (b2.getAttribute('data-name') || 'العميل') + ' مش مكتوب صح', 'warn'); return; }
+        window.open(l, '_blank');
+      }
+    });
+  }
+
+  function bookingItem(b) {
+    return '<div class="item clickable" data-act="open-booking" data-id="' + esc(b.id) + '">' +
+      '<div class="main"><div class="title">' + (b.seriesId ? '🔁 ' : '') + esc(b.customerName) + ' ' + statusBadge(b.status) + '</div>' +
+      '<div class="meta"><span>⏰ <span dir="ltr">' + b.from + ' – ' + b.to + '</span> (' + b.duration + ' د)</span>' +
+      (b.team ? '<span>👥 ' + esc(b.team) + '</span>' : '') +
+      '<span>📞 ' + esc(b.phone) + '</span>' +
+      '<span>رقم ' + esc(b.no) + '</span></div></div>' +
+      '<div class="side">' + money(b.total) + '<div style="font-size:11px;font-weight:600;color:#64748b">' +
+      (b.remaining > 0 ? 'متبقي ' + money(b.remaining) : 'مدفوع') + '</div>' +
+      (b.status === 'ملغي' ? '' :
+        '<button class="btn ghost sm" style="margin-top:6px" data-act="wa-remind" data-wa="' + esc(waLink(b)) + '" data-name="' + esc(b.customerName) + '">واتساب</button>') +
+      '</div></div>';
+  }
+
+  /* ============================================================
+     موجّه الصفحات
+     ============================================================ */
+  var ROUTES = {
+    '#/today': viewToday,
+    '#/dashboard': viewDashboard,
+    '#/schedule': viewSchedule,
+    '#/bookings': function (p) { return viewBookings(p); },
+    '#/new': function (p) { return viewNewBooking(p); },
+    '#/customers': function (p) { return viewCustomers(p); },
+    '#/expenses': function (p) { return viewExpenses(p); },
+    '#/reports': function (p) { return viewReports(p); },
+    '#/settings': function (p) { return viewSettings(p); },
+    '#/booking': function (p) { return viewBookings({ id: p.id }); }
+  };
+
+  /* ---------------- أحداث عامة ---------------- */
+  function onViewClick(e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var d = el.dataset;
+    if (act === 'go') { go(el.getAttribute('data-href')); return; }
+    if (act === 'new-booking') {
+      var q = [];
+      if (d.date) q.push('date=' + d.date);
+      if (d.from) q.push('from=' + d.from);
+      if (d.to) q.push('to=' + d.to);
+      go('#/new' + (q.length ? '?' + q.join('&') : ''));
+      return;
+    }
+    if (act === 'day-move') { go('#/schedule?date=' + el.getAttribute('data-date')); return; }
+    if (act === 'open-booking') { openBookingModal(d.id); return; }
+    if (act === 'wa-remind') {
+      var link = el.getAttribute('data-wa') || '';
+      if (!link) { toast('رقم موبايل ' + (el.getAttribute('data-name') || 'العميل') + ' مش مكتوب صح — ظبطه من تعديل الحجز الأول', 'warn'); return; }
+      window.open(link, '_blank');
+      return;
+    }
+    if (act === 'wa-all') { openWaList(); return; }
+    if (act === 'today-jump') { go('#/today?date=' + el.getAttribute('data-date')); return; }
+    if (act === 'close-slot') { openClosureModal(d.date); return; }
+    if (act === 'logout') { logout(); return; }
+    if (act === 'install') { closeModal(); promptInstall(); return; }
+    if (act === 'refresh') { render(); return; }
+    if (typeof window.__act === 'function') window.__act(act, el);
+  }
+
+  /* ---------------- البدء ---------------- */
+  function boot() {
+    var offlineInit = null;
+    if (window.MalegyOffline && window.MalegyOffline.init) {
+      offlineInit = window.MalegyOffline.init({
+        raw: rawApiCall,
+        getS: function () { return S; },
+        toast: toast,
+        render: render,
+        go: go
+      });
+    }
+    $('#login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var u = $('#login-user').value.trim();
+      var p = $('#login-pass').value;
+      $('#login-error').style.display = 'none';
+      login(u, p).catch(function (err) {
+        $('#login-error').style.display = 'block';
+        $('#login-error').textContent = err.message;
+      });
+    });
+    var li = $('#login-install');
+    if (li) {
+      li.style.display = IS_STANDALONE ? 'none' : '';
+      li.addEventListener('click', promptInstall);
+    }
+    $('#user-chip').addEventListener('click', function () {
+      var offLine = (window.MalegyOffline && MalegyOffline.statusText) ? MalegyOffline.statusText() : '—';
+      modal('الحساب',
+        '<div class="kv"><span class="k">الاسم</span><span class="v">' + esc(S.user ? S.user.name : '') + '</span></div>' +
+        '<div class="kv"><span class="k">اسم المستخدم</span><span class="v">' + esc(S.user ? S.user.username : '') + '</span></div>' +
+        '<div class="kv"><span class="k">الدور</span><span class="v">' + (S.user && S.user.role === 'owner' ? 'مالك الملعب' : 'مسؤول حجوزات') + '</span></div>' +
+        '<div class="kv"><span class="k">نسخة التطبيق</span><span class="v" style="font-size:12px" dir="ltr">' + esc(BUILD) + '</span></div>' +
+        '<div class="kv"><span class="k">حالة الأوفلاين</span><span class="v" style="font-size:12px">' + esc(offLine) + '</span></div>',
+        '<button class="btn ghost" data-close2="1">إغلاق</button><button class="btn soft" data-act="install">تثبيت التطبيق</button><button class="btn danger" data-act="logout">تسجيل الخروج</button>');
+    });
+    /* مستمع واحد ثابت لنافذة الحساب — قبل كده كان بيتضاف من جديد مع كل ضغطة على الأفاتار */
+    $('#modal-root').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close2]')) { closeModal(); return; }
+      if (e.target.closest('[data-act="logout"]')) { closeModal(); logout(); return; }
+      if (e.target.closest('[data-act="install"]')) { closeModal(); promptInstall(); return; }
+      if (e.target.closest('[data-copy-link]')) { copyAppLink(); return; }
+    });
+    document.getElementById('view').addEventListener('click', onViewClick);
+    window.addEventListener('hashchange', render);
+    initInstall();
+    checkBuild();
+
+    var bootReady = offlineInit && offlineInit.then
+      ? Promise.race([offlineInit.catch(function () {}), new Promise(function (res) { setTimeout(res, 1200); })])
+      : Promise.resolve();
+    bootReady.then(startSession);
+
+    function startSession() {
+    var saved = null;
+    try { saved = localStorage.getItem('malegy_token'); } catch (e) {}
+    if (!saved) { showLogin(); return; }
+    S.token = saved;
+
+    /* ١) فتح فوري من النسخة المحفوظة على الجهاز (لو موجودة) */
+    var warm = (window.MalegyOffline && MalegyOffline.warmStart) ? MalegyOffline.warmStart() : null;
+    if (warm && warm.user) {
+      S.user = warm.user;
+      if (warm.settings) {
+        var ws = warm.settings;
+        S.settings = ws;
+        S.currency = (ws.settings && ws.settings.currency) || 'جنيه';
+        S.stadium = (ws.settings && ws.settings.stadium_name) || S.stadium;
+        S.configured = !!ws.configured;
+      }
+      showApp();
+      render();
+    } else {
+      busy(true);
+    }
+
+    /* ٢) التحقق من السيرفر (وتحديث البيانات) — من غير ما نمنع الفتح */
+    Promise.all([
+      apiCall('me', {}),
+      loadSettings().catch(function () { return null; })
+    ])
+      .then(function (r) {
+        if (!S.token) return;   /* خرج من الحساب وهو لسه بيحمّل — ما نرجعوش */
+        S.user = r[0].user;
+        showApp();
+        render();
+      })
+      .catch(function (err) {
+        if (S.user) { showApp(); render(); return; }
+        showLogin();
+        if (err && err.network) {
+          var el = $('#login-error');
+          if (el) {
+            el.style.display = 'block';
+            el.textContent = 'مفيش نت ومفيش نسخة محفوظة على الجهاز. اتصل بالإنترنت وسجّل الدخول مرة واحدة عشان تتخزن البيانات.';
+          }
+        } else {
+          forceLogout('');
+        }
+      })
+      .finally(function () { busy(false); });
+    }
+  }
+
+  /* ---------------- نسخة التطبيق ---------------- */
+  function checkBuild() {
+    if (!window.fetch || !navigator.onLine) return;
+    fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.build || j.build === BUILD) return;
+        var k = 'malegy_reloaded_' + j.build;
+        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+        location.reload();   /* الجهاز شغال على نسخة قديمة — نحدّثه مرة واحدة */
+      })
+      .catch(function () {});
+  }
+
+  /* ---------------- تصدير للوحدات التانية ---------------- */
+  window.APP = {
+    S: S, apiCall: apiCall, busy: busy, toast: toast, fail: fail, modal: modal, closeModal: closeModal,
+    confirmBox: confirmBox, esc: esc, money: money, hours: hours, num: num, fmtDate: fmtDate, fmtShort: fmtShort, fmtDateTime: fmtDateTime, waNumber: waNumber, waMessage: waMessage, waLink: waLink,
+    dayName: dayName, todayStr: todayStr, addDaysStr: addDaysStr, uuid: uuid, debounce: debounce,
+    go: go, printHTML: printHTML, csvDownload: csvDownload, stat: stat, statusBadge: statusBadge,
+    payBadge: payBadge, bookingItem: bookingItem, DAYS: DAYS, MONTHS: MONTHS, pad: pad,
+    render: render, loadSettings: loadSettings, promptInstall: promptInstall, IS_STANDALONE: IS_STANDALONE, BUILD: BUILD
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+<script>
+/* ============================================================
+   ملعب المليجي — الحجوزات: القائمة، حجز جديد، تفاصيل الحجز،
+   الدفعات، التعديل، الإلغاء، الإغلاق، الطباعة.
+   ============================================================ */
+(function () {
+  'use strict';
+  var A = window.APP;
+  var esc = A.esc, money = A.money, num = A.num;
+  var ST_APOLOGY = 'اعتذار';
+
+  window.ACTIONS = window.ACTIONS || {};
+  window.__act = function (act, el) {
+    var f = window.ACTIONS[act];
+    if (f) f(el, el.dataset);
+  };
+  function act(name, fn) { window.ACTIONS[name] = fn; }
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function methods() {
+    var s = (A.S.settings && A.S.settings.methods) || ['نقدًا', 'تحويل إلكتروني'];
+    return s;
+  }
+
+  /* ============================================================
+     قائمة الحجوزات
+     ============================================================ */
+  var F = { query: '', status: '', from: '', to: '', loaded: false };
+
+  window.viewBookings = function (params) {
+    if (!F.loaded) {
+      F.from = A.todayStr();
+      F.to = A.todayStr();
+      F.loaded = true;
+    }
+    if (params && params.status) F.status = params.status;
+
+    var h = '';
+    h += '<div class="page-title"><div><h2>الحجوزات</h2><div class="sub" id="bk-count">—</div></div>' +
+      '<button class="btn sm" data-act="new-booking">＋ حجز جديد</button></div>';
+    h += '<div class="card" style="padding:12px">' +
+      '<div class="field" style="margin-bottom:8px"><input id="bk-q" type="search" placeholder="ابحث برقم الحجز أو الاسم أو الهاتف" value="' + esc(F.query) + '"></div>' +
+      '<div class="chips" id="bk-status">' +
+      ['', 'مبدئي', 'مؤكد', 'مكتمل', 'ملغي', 'لم يحضر'].map(function (s) {
+        return '<button class="chip ' + (F.status === s ? 'active' : '') + '" data-act="bk-status" data-s="' + s + '">' + (s || 'الكل') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="field-row">' +
+      '<div class="field" style="margin:0"><label>من تاريخ</label><input type="date" id="bk-from" value="' + F.from + '"></div>' +
+      '<div class="field" style="margin:0"><label>إلى تاريخ</label><input type="date" id="bk-to" value="' + F.to + '"></div>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:8px">' +
+      '<button class="btn ghost sm" data-act="bk-quick" data-mode="today">النهارده</button>' +
+      '<button class="btn ghost sm" data-act="bk-quick" data-mode="tomorrow">بكرة</button>' +
+      '<button class="btn ghost sm" data-act="bk-quick" data-mode="month">الشهر</button>' +
+      '</div></div>';
+    h += '<div id="bk-list"><div class="empty">جارٍ التحميل…</div></div>';
+    document.getElementById('view').innerHTML = h;
+
+    document.getElementById('bk-q').addEventListener('input', A.debounce(function () {
+      F.query = val('bk-q'); loadBookings();
+    }, 350));
+    ['bk-from', 'bk-to'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', function () {
+        F.from = val('bk-from'); F.to = val('bk-to'); loadBookings();
+      });
+    });
+
+    loadBookings().then(function () {
+      if (params && params.id) openBookingModal(params.id);
+    });
+  };
+
+  function loadBookings() {
+    return A.apiCall('listBookings', { query: F.query, status: F.status, from: F.from, to: F.to, limit: 300 })
+      .then(function (d) {
+        var c = document.getElementById('bk-count');
+        if (c) c.textContent = d.total + ' حجز في الفترة المحددة';
+        var list = document.getElementById('bk-list');
+        if (!list) return;
+        if (!d.bookings.length) {
+          list.innerHTML = '<div class="empty"><span class="big">📋</span>مفيش حجوزات مطابقة</div>';
+          return;
+        }
+        list.innerHTML = '<div class="list">' + d.bookings.map(function (b) {
+          return '<div class="item clickable" data-act="open-booking" data-id="' + esc(b.id) + '">' +
+            '<div class="main"><div class="title">' + (b.seriesId ? '🔁 ' : '') + esc(b.customerName) + ' ' + A.statusBadge(b.status) + '</div>' +
+            '<div class="meta"><span>📅 ' + A.fmtShort(b.date) + ' — ' + A.dayName(b.date) + '</span>' +
+            '<span>⏰ ' + b.from + ' – ' + b.to + '</span>' +
+            '<span>رقم ' + esc(b.no) + '</span>' +
+            (b.team ? '<span>👥 ' + esc(b.team) + '</span>' : '') + '</div></div>' +
+            '<div class="side">' + money(b.total) + '<div style="font-size:11px;font-weight:600;color:#64748b">' +
+            (b.remaining > 0 ? 'متبقي ' + money(b.remaining) : 'مدفوع') + '</div></div></div>';
+        }).join('') + '</div>';
+      }).catch(A.fail);
+  }
+
+  act('bk-quick', function (el) {
+    var mode = el.getAttribute('data-mode');
+    if (mode === 'today') { F.from = A.todayStr(); F.to = A.todayStr(); }
+    else if (mode === 'tomorrow') { F.from = A.addDaysStr(A.todayStr(), 1); F.to = F.from; }
+    else { F.from = A.todayStr().slice(0, 8) + '01'; F.to = A.todayStr().slice(0, 8) + '31'; }
+    document.getElementById('bk-from').value = F.from;
+    document.getElementById('bk-to').value = F.to;
+    loadBookings();
+  });
+
+  act('bk-status', function (el) {
+    F.status = el.getAttribute('data-s');
+    Array.prototype.forEach.call(document.querySelectorAll('#bk-status .chip'), function (c) { c.classList.remove('active'); });
+    el.classList.add('active');
+    loadBookings();
+  });
+
+  /* ============================================================
+     حجز جديد
+     ============================================================ */
+  window.viewNewBooking = function (params) {
+    var date = params.date || A.todayStr();
+    var from = params.from || '';
+    var to = params.to || '';
+    var reqId = A.uuid();
+
+    var h = '';
+    h += '<div class="page-title"><div><h2>حجز جديد</h2><div class="sub">املأ البيانات، والنظام يتحقق من التعارض ويحسب السعر</div></div>' +
+      '<button class="btn ghost sm" data-act="go" data-href="#/schedule?date=' + date + '">رجوع للمواعيد</button></div>';
+
+    h += '<form id="nb-form"><div class="card">' +
+      '<h3>الموعد</h3>' +
+      '<div class="field"><label>نوع الحجز</label>' +
+      '<div class="chips" id="nb-mode" style="margin-bottom:0">' +
+      '<button type="button" class="chip active" data-act="nb-mode" data-mode="once">مرة واحدة</button>' +
+      '<button type="button" class="chip" data-act="nb-mode" data-mode="weekly">كل أسبوع (ثابت)</button>' +
+      '</div></div>' +
+      '<div class="field"><label>تاريخ الحجز *</label><input type="date" id="nb-date" value="' + date + '" required></div>' +
+      '<div class="field-row">' +
+      '<div class="field"><label>من *</label><input type="time" id="nb-from" value="' + from + '" required></div>' +
+      '<div class="field"><label>إلى *</label><input type="time" id="nb-to" value="' + to + '" required></div>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-bottom:6px">' +
+      '<button type="button" class="btn ghost sm" data-act="dur" data-mins="60">ساعة</button>' +
+      '<button type="button" class="btn ghost sm" data-act="dur" data-mins="120">ساعتين</button>' +
+      '<button type="button" class="btn ghost sm" data-act="dur" data-mins="180">٣ ساعات</button>' +
+      '</div>' +
+      '<div id="nb-check" class="notice info" style="margin-bottom:0"><span>⏳</span><div>اختار الموعد لعرض السعر والتوفر</div></div>' +
+      '<div id="nb-weekly" style="display:none;margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:12px">' +
+      '<div class="field"><label><input type="checkbox" id="nb-open" style="width:auto;margin-inline-end:6px"> سلسلة مستمرة (من غير تاريخ نهاية)</label>' +
+      '<div class="hint">الساعة تفضل للفريق كل أسبوع. النظام يولّد ١٢ أسبوع قدام ويجددهم تلقائيًا.</div></div>' +
+      '<div class="field-row" id="nb-limit">' +
+      '<div class="field"><label>لحد إمتى؟</label><select id="nb-limit-kind"><option value="weeks">عدد الأسابيع</option><option value="date">تاريخ نهاية</option></select></div>' +
+      '<div class="field"><label>&nbsp;</label><input type="number" id="nb-weeks" min="2" max="52" value="8"></div>' +
+      '</div>' +
+      '<div class="field" id="nb-enddate-box" style="display:none"><label>تاريخ نهاية السلسلة</label><input type="date" id="nb-enddate"></div>' +
+      '<div id="nb-series-preview"></div>' +
+      '</div>' +
+      '</div>';
+
+    h += '<div class="card"><h3>بيانات العميل</h3>' +
+      '<div class="field"><label>اسم العميل أو قائد الفريق *</label><input id="nb-name" type="text" placeholder="مثال: محمد أحمد" required></div>' +
+      '<div class="field"><label>رقم الهاتف *</label><input id="nb-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" required></div>' +
+      '<div class="field"><label>اسم الفريق (اختياري)</label><input id="nb-team" type="text" placeholder="مثال: فريق النصر"></div>' +
+      '</div>';
+
+    h += '<div class="card"><h3>الدفع</h3>' +
+      '<div class="field-row">' +
+      '<div class="field"><label>الخصم</label><input id="nb-discount" type="number" inputmode="decimal" min="0" step="1" value="0"></div>' +
+      '<div class="field"><label>العربون المدفوع الآن</label><input id="nb-deposit" type="number" inputmode="decimal" min="0" step="1" value="0"></div>' +
+      '</div>' +
+      '<div class="field"><label>طريقة الدفع</label><select id="nb-method">' +
+      methods().map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>حالة الحجز</label><select id="nb-status">' +
+      '<option value="مؤكد">مؤكد</option><option value="مبدئي">مبدئي</option></select>' +
+      '<div class="hint">حالة الحجز مستقلة عن حالة الدفع: «مؤكد» لا يعني «مدفوع».</div></div>' +
+      '<div class="field"><label>ملاحظات</label><textarea id="nb-notes" placeholder="أي ملاحظات إضافية"></textarea></div>' +
+      '</div>';
+
+    h += '<div id="nb-quote"></div>';
+    h += '<button class="btn block" id="nb-save" type="submit" disabled>حفظ الحجز</button>';
+    h += '</form>';
+    document.getElementById('view').innerHTML = h;
+
+    var check = A.debounce(function () { runCheck(); }, 400);
+    ['nb-date', 'nb-from', 'nb-to', 'nb-discount', 'nb-name', 'nb-phone'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', check);
+      document.getElementById(id).addEventListener('input', check);
+    });
+    document.getElementById('nb-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitBooking(reqId);
+    });
+    if (from && to) runCheck();
+
+    var mode = 'once';
+    act('nb-mode', function (el) {
+      mode = el.getAttribute('data-mode');
+      Array.prototype.forEach.call(document.querySelectorAll('#nb-mode .chip'), function (c) { c.classList.remove('active'); });
+      el.classList.add('active');
+      document.getElementById('nb-weekly').style.display = mode === 'weekly' ? 'block' : 'none';
+      document.getElementById('nb-save').textContent = mode === 'weekly' ? 'حفظ السلسلة الأسبوعية' : 'حفظ الحجز';
+      runCheck();
+    });
+    document.getElementById('nb-open').addEventListener('change', function () {
+      document.getElementById('nb-limit').style.display = this.checked ? 'none' : 'grid';
+      runCheck();
+    });
+    document.getElementById('nb-limit-kind').addEventListener('change', function () {
+      var byDate = this.value === 'date';
+      document.getElementById('nb-weeks').parentNode.style.display = byDate ? 'none' : 'block';
+      document.getElementById('nb-enddate-box').style.display = byDate ? 'block' : 'none';
+      runCheck();
+    });
+    ['nb-weeks', 'nb-enddate'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) { e.addEventListener('change', runCheck); e.addEventListener('input', runCheck); }
+    });
+
+    function seriesPayload() {
+      var open = document.getElementById('nb-open').checked;
+      var byDate = val('nb-limit-kind') === 'date';
+      var p = {
+        startDate: val('nb-date'), from: val('nb-from'), to: val('nb-to'),
+        customerName: val('nb-name'), phone: val('nb-phone'), team: val('nb-team'),
+        discount: num(val('nb-discount')), deposit: num(val('nb-deposit')),
+        payMethod: val('nb-method'), status: val('nb-status'), notes: val('nb-notes')
+      };
+      if (open) p.openEnded = true;
+      else if (byDate) p.endDate = val('nb-enddate');
+      else p.weeks = num(val('nb-weeks'), 8);
+      return p;
+    }
+
+    function renderSeriesPreview(r) {
+      var box = document.getElementById('nb-series-preview');
+      if (!box) return;
+      var okCount = 0;
+      var rows = r.dates.map(function (x) {
+        if (x.available) okCount++;
+        return '<div class="kv"><span class="k">' + A.fmtShort(x.date) + ' — ' + x.weekday +
+          (x.available ? '' : '<br><span style="color:#b45309;font-size:10.5px">' + esc(x.reason) + '</span>') + '</span>' +
+          '<span class="v" style="color:' + (x.available ? '#166534' : '#b91c1c') + '">' +
+          (x.available ? money(x.total) : 'متعارض') + '</span></div>';
+      }).join('');
+      box.innerHTML = '<div class="notice ' + (r.conflicts ? 'warn' : 'ok') + '" style="margin:10px 0">' +
+        '<span>' + (r.conflicts ? '⚠️' : '✅') + '</span><div>' +
+        (r.openEnded ? 'سلسلة مستمرة — ' : '') + okCount + ' أسبوع متاح من ' + r.weeks +
+        (r.conflicts ? ' — ' + r.conflicts + ' متعارض' : '') +
+        (r.total ? '<br>إجمالي الأسابيع المتاحة: <b>' + money(r.total) + '</b>' : '') +
+        '</div></div>' +
+        '<div style="max-height:230px;overflow:auto">' + rows + '</div>';
+    }
+
+    function runCheck() {
+      var d = val('nb-date'), f = val('nb-from'), t = val('nb-to');
+      var box = document.getElementById('nb-check');
+      var save = document.getElementById('nb-save');
+      if (!d || !f || !t) return;
+      if (mode === 'weekly') { runSeriesCheck(); return; }
+      box.className = 'notice info';
+      box.innerHTML = '<span>⏳</span><div>جارٍ التحقق من التوفر…</div>';
+      save.disabled = true;
+      A.apiCall('checkSlot', { date: d, from: f, to: t, discount: num(val('nb-discount')) })
+        .then(function (r) {
+          var q = r.quote;
+          if (q) {
+            document.getElementById('nb-quote').innerHTML =
+              '<div class="card"><h3>تفاصيل الحساب</h3>' +
+              '<div class="kv"><span class="k">المدة</span><span class="v">' + q.durationHours + ' ساعة (' + q.durationMinutes + ' دقيقة)</span></div>' +
+              (q.breakdown.length > 1
+                ? q.breakdown.map(function (b) {
+                    return '<div class="kv"><span class="k">' + b.minutes + ' دقيقة × ' + money(b.rate) + '/ساعة</span><span class="v">' + money(b.amount) + '</span></div>';
+                  }).join('')
+                : '<div class="kv"><span class="k">سعر الساعة</span><span class="v">' + money(q.rate) + '</span></div>') +
+              '<div class="kv"><span class="k">الإجمالي قبل الخصم</span><span class="v">' + money(q.subtotal) + '</span></div>' +
+              '<div class="kv"><span class="k">الخصم</span><span class="v">− ' + money(q.discount) + '</span></div>' +
+              '<div class="kv total"><span class="k">الإجمالي</span><span class="v">' + money(q.total) + '</span></div>' +
+              '</div>';
+          } else {
+            document.getElementById('nb-quote').innerHTML = '';
+          }
+          if (r.available) {
+            box.className = 'notice ok';
+            box.innerHTML = '<span>✅</span><div>الفترة متاحة' + (q ? ' — الإجمالي ' + money(q.total) : '') + '</div>';
+            save.disabled = false;
+          } else {
+            box.className = 'notice warn';
+            box.innerHTML = '<span>⚠️</span><div>' + esc(r.message || 'الفترة غير متاحة') + '</div>';
+            save.disabled = true;
+          }
+        })
+        .catch(function (e) {
+          box.className = 'notice warn';
+          box.innerHTML = '<span>⚠️</span><div>' + esc(e.message) + '</div>';
+          save.disabled = true;
+        });
+    }
+
+    function runSeriesCheck() {
+      var box = document.getElementById('nb-check');
+      var save = document.getElementById('nb-save');
+      box.className = 'notice info';
+      box.innerHTML = '<span>⏳</span><div>جارٍ حساب أسابيع السلسلة…</div>';
+      save.disabled = true;
+      var p = seriesPayload();
+      if (!p.customerName || !p.phone) {
+        box.className = 'notice warn';
+        box.innerHTML = '<span>ℹ️</span><div>اكتب اسم العميل والهاتف الأول عشان نحسب السلسلة.</div>';
+        return;
+      }
+      A.apiCall('checkSeries', p).then(function (r) {
+        renderSeriesPreview(r);
+        if (r.availableWeeks > 0) {
+          box.className = 'notice ' + (r.conflicts ? 'warn' : 'ok');
+          box.innerHTML = '<span>' + (r.conflicts ? '⚠️' : '✅') + '</span><div>' +
+            r.availableWeeks + ' أسبوع متاح من ' + r.weeks +
+            (r.conflicts ? ' — هيظهرلك اختيار قبل الحفظ' : '') + '</div>';
+          save.disabled = false;
+        } else {
+          box.className = 'notice warn';
+          box.innerHTML = '<span>⚠️</span><div>كل الأسابيع متعارضة — غيّر الموعد</div>';
+          save.disabled = true;
+        }
+      }).catch(function (e) {
+        box.className = 'notice warn';
+        box.innerHTML = '<span>⚠️</span><div>' + esc(e.message) + '</div>';
+        save.disabled = true;
+      });
+    }
+
+    function submitSeries(requestId) {
+      var btn = document.getElementById('nb-save');
+      btn.disabled = true;
+      btn.textContent = 'جارٍ حفظ السلسلة…';
+      A.busy(true);
+      var p = seriesPayload();
+      p.requestId = requestId;
+      A.apiCall('createSeries', p).then(function (d) {
+        if (d.needsDecision) {
+          A.busy(false);
+          showSeriesDecision(d, p, requestId);
+          btn.disabled = false;
+          btn.textContent = 'حفظ السلسلة الأسبوعية';
+          return;
+        }
+        A.toast('تم إنشاء السلسلة ' + d.series.id + ' — ' + d.bookings.length + ' أسبوع', 'ok');
+        A.go('#/booking?id=' + encodeURIComponent(d.bookings[0].id));
+      }).catch(function (e) {
+        A.fail(e);
+        btn.disabled = false;
+        btn.textContent = 'حفظ السلسلة الأسبوعية';
+      }).finally(function () { A.busy(false); });
+    }
+
+    function showSeriesDecision(d, p, requestId) {
+      var rows = d.conflicts.map(function (x) {
+        return '<div class="kv"><span class="k">' + A.fmtShort(x.date) + ' — ' + x.weekday + '</span>' +
+          '<span class="v" style="color:#b91c1c;font-size:11px;font-weight:600">' + esc(x.reason) + '</span></div>';
+      }).join('');
+      A.modal('أسابيع متعارضة',
+        '<div class="notice warn"><span>⚠️</span><div>' + d.conflicts.length + ' أسبوع من ' + d.weeks +
+        ' متعارض. مفيش أي حجز اتحفظ لحد دلوقتي.</div></div>' + rows,
+        '<button class="btn ghost" data-x="no">إلغاء العملية</button>' +
+        '<button class="btn" data-x="yes">كمّل في ' + (d.weeks - d.conflicts.length) + ' أسبوع فاضي</button>');
+      var root = document.getElementById('modal-root');
+      root.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-x]');
+        if (!b) return;
+        if (b.getAttribute('data-x') === 'no') { A.closeModal(); A.toast('أُلغيت العملية — مفيش حاجة اتحفظت', 'warn'); return; }
+        b.disabled = true;
+        A.busy(true);
+        var p2 = JSON.parse(JSON.stringify(p));
+        p2.skipConflicts = true;
+        p2.requestId = requestId;
+        A.apiCall('createSeries', p2).then(function (res) {
+          A.closeModal();
+          A.toast('تم إنشاء السلسلة ' + res.series.id + ' — ' + res.bookings.length + ' أسبوع', 'ok');
+          A.go('#/booking?id=' + encodeURIComponent(res.bookings[0].id));
+        }).catch(function (err) { A.fail(err); b.disabled = false; })
+          .finally(function () { A.busy(false); });
+      });
+    }
+
+    function submitBooking(requestId) {
+      if (mode === 'weekly') { submitSeries(requestId); return; }
+      var btn = document.getElementById('nb-save');
+      btn.disabled = true;
+      btn.textContent = 'جارٍ الحفظ…';
+      A.busy(true);
+      A.apiCall('createBooking', {
+        date: val('nb-date'), from: val('nb-from'), to: val('nb-to'),
+        customerName: val('nb-name'), phone: val('nb-phone'), team: val('nb-team'),
+        discount: num(val('nb-discount')), deposit: num(val('nb-deposit')),
+        payMethod: val('nb-method'), status: val('nb-status'), notes: val('nb-notes'),
+        requestId: requestId
+      }).then(function (d) {
+        A.toast('تم حفظ الحجز رقم ' + d.booking.no, 'ok');
+        A.go('#/booking?id=' + encodeURIComponent(d.booking.id));
+      }).catch(function (e) {
+        A.fail(e);
+        btn.disabled = false;
+        btn.textContent = 'حفظ الحجز';
+      }).finally(function () { A.busy(false); });
+    }
+  };
+
+  act('dur', function (el) {
+    var mins = num(el.getAttribute('data-mins'));
+    var f = val('nb-from');
+    if (!f) { A.toast('حدد وقت البداية الأول', 'warn'); return; }
+    var p = f.split(':');
+    var total = Number(p[0]) * 60 + Number(p[1]) + mins;
+    var hh = Math.floor((total % 1440) / 60), mm = total % 60;
+    document.getElementById('nb-to').value = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    document.getElementById('nb-to').dispatchEvent(new Event('change'));
+  });
+
+  /* ============================================================
+     تفاصيل الحجز
+     ============================================================ */
+  window.openBookingModal = function (id) {
+    A.busy(true);
+    A.apiCall('getBooking', { id: id }).then(function (d) {
+      var b = d.booking;
+      var canCollect = b.status !== 'ملغي' && b.remaining > 0.004;
+      var body = '';
+      body += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
+        '<div><div style="font-weight:800;font-size:16px">' + esc(b.customerName) + '</div>' +
+        '<div style="font-size:12px;color:#64748b">حجز رقم ' + esc(b.no) + '</div></div>' +
+        '<div style="text-align:left">' + A.statusBadge(b.status) + '<br>' + A.payBadge(b.payState) + '</div></div>';
+
+      body += '<div class="kv"><span class="k">التاريخ</span><span class="v">' + A.fmtDate(b.date) + '</span></div>' +
+        '<div class="kv"><span class="k">الوقت</span><span class="v"><span dir="ltr">' + b.from + ' – ' + b.to + '</span> (' + b.duration + ' دقيقة)</span></div>' +
+        '<div class="kv"><span class="k">الهاتف</span><span class="v"><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></span></div>' +
+        (b.team ? '<div class="kv"><span class="k">الفريق</span><span class="v">' + esc(b.team) + '</span></div>' : '') +
+        '<div class="kv"><span class="k">سعر الساعة</span><span class="v">' + money(b.rate) + '</span></div>' +
+        '<div class="kv"><span class="k">قبل الخصم</span><span class="v">' + money(b.subtotal) + '</span></div>' +
+        '<div class="kv"><span class="k">الخصم</span><span class="v">− ' + money(b.discount) + '</span></div>' +
+        '<div class="kv total"><span class="k">الإجمالي</span><span class="v">' + money(b.total) + '</span></div>' +
+        '<div class="kv"><span class="k">المحصّل</span><span class="v">' + money(b.paid) + '</span></div>' +
+        '<div class="kv"><span class="k">المتبقي</span><span class="v" style="color:' + (b.remaining > 0 ? '#b45309' : '#166534') + '">' + money(b.remaining) + '</span></div>' +
+        '<div class="kv"><span class="k">طريقة الدفع</span><span class="v">' + esc(b.payMethod || '—') + '</span></div>' +
+        (b.notes ? '<div class="kv"><span class="k">ملاحظات</span><span class="v" style="font-weight:500">' + esc(b.notes) + '</span></div>' : '') +
+        (b.cancelReason ? '<div class="kv"><span class="k">سبب الإلغاء</span><span class="v" style="color:#b91c1c">' + esc(b.cancelReason) + '</span></div>' : '') +
+        '<div class="kv"><span class="k">أُنشئ</span><span class="v" style="font-weight:500;font-size:11.5px">' + esc(A.fmtDateTime(b.createdAt)) + ' — ' + esc(b.createdBy) + '</span></div>';
+
+      if (b.status === ST_APOLOGY) {
+        body += '<div class="notice warn" style="margin-top:12px"><span>🙏</span><div>' +
+          '<b>الفترة معروضة للإيجار — اعتذار.</b><br>' +
+          'اعتذر: ' + esc(b.apologyBy || '—') + ' — ' + esc(String(b.apologyAt).slice(0, 16)) +
+          (b.apologyNote ? '<br>ملاحظة: ' + esc(b.apologyNote) : '') + '</div></div>';
+      }
+
+      if (b.seriesId && d.series) {
+        body += '<div style="margin-top:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px">' +
+          '<div style="font-weight:800;font-size:13px;margin-bottom:6px">🔁 ضمن سلسلة أسبوعية ثابتة — ' +
+          esc(d.series.weekday) + ' <span dir="ltr">' + esc(d.series.from) + ' – ' + esc(d.series.to) + '</span></div>' +
+          '<div class="kv"><span class="k">الأسبوع</span><span class="v">' + (d.series.week > 0 ? d.series.week : '—') +
+          (d.series.count ? ' من ' + d.series.count : ' (سلسلة مستمرة)') + '</span></div>' +
+          '<div class="kv"><span class="k">حجوزات السلسلة القائمة</span><span class="v">' + d.series.activeCount +
+          (d.series.cancelledCount ? ' (+' + d.series.cancelledCount + ' ملغي/معتذر)' : '') + '</span></div>' +
+          '<div class="kv"><span class="k">إجمالي قيمة السلسلة</span><span class="v">' + money(d.series.total) + '</span></div>' +
+          '<div class="kv"><span class="k">المحصّل من السلسلة</span><span class="v">' + money(d.series.paid) + '</span></div>' +
+          '<div class="kv"><span class="k">معرّف السلسلة</span><span class="v" style="font-size:11.5px">' + esc(d.series.id) + '</span></div>' +
+          '</div>';
+      }
+
+      if (b.status === 'مؤكد' || b.status === 'مبدئي') {
+        body += '<div class="btn-row" style="margin-top:14px">' +
+          '<button class="btn soft sm" data-set-status="مكتمل">تم اللعب (مكتمل)</button>' +
+          '<button class="btn ghost sm" data-set-status="لم يحضر">لم يحضر العميل</button></div>';
+      }
+
+      if (d.payments.length) {
+        body += '<h3 style="font-size:14px;margin:16px 0 8px">سجل المدفوعات</h3>';
+        body += d.payments.map(function (p) {
+          return '<div class="kv"><span class="k">' + esc(p.kind) + ' — ' + esc(p.method) + '<br><span style="font-size:10.5px">' + esc(String(p.paidAt).slice(0, 16)) + '</span></span>' +
+            '<span class="v" style="color:' + (p.amount < 0 ? '#b91c1c' : '#166534') + '">' + money(p.amount) + '</span></div>';
+        }).join('');
+      } else {
+        body += '<div class="notice info" style="margin-top:14px"><span>💳</span><div>مافيش أي دفعة مسجلة على الحجز ده.</div></div>';
+      }
+
+      var foot = '';
+      if (canCollect) foot += '<button class="btn" data-pay="1">تحصيل دفعة</button>';
+      if (b.status !== 'ملغي' && b.status !== ST_APOLOGY) foot += '<button class="btn ghost" data-edit="1">تعديل</button>';
+      if (b.status === ST_APOLOGY) foot += '<button class="btn soft" data-undo-apology="1">إلغاء الاعتذار</button>';
+      else if (b.seriesId && b.status !== 'ملغي') foot += '<button class="btn ghost" data-apology="1">اعتذار عن الأسبوع</button>';
+      if (b.status !== 'ملغي') foot += '<button class="btn warn" data-cancel="1">إلغاء</button>';
+      if (b.seriesId && d.series && d.series.status !== 'ملغاة' && d.series.status !== 'موقوفة') {
+        foot += '<button class="btn ghost" data-stop-series="1">إيقاف السلسلة</button>';
+      }
+      if (b.status !== 'ملغي') foot += '<button class="btn soft" data-wa-booking="1">واتساب تذكير</button>';
+      foot += '<button class="btn ghost" data-print="1">طباعة</button>';
+      if (A.S.user && A.S.user.role === 'owner') foot += '<button class="btn danger" data-del-booking="1">حذف نهائي</button>';
+
+      A.modal('تفاصيل الحجز', body, foot);
+      var root = document.getElementById('modal-root');
+      var pay = root.querySelector('[data-pay]');
+      if (pay) pay.addEventListener('click', function () { paymentModal(b); });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-set-status]'), function (btn2) {
+        btn2.addEventListener('click', function () {
+          var st = btn2.getAttribute('data-set-status');
+          A.busy(true);
+          A.apiCall('setBookingStatus', { id: b.id, status: st })
+            .then(function () { A.toast('تم تحديث حالة الحجز إلى ' + st, 'ok'); openBookingModal(b.id); })
+            .catch(A.fail).finally(function () { A.busy(false); });
+        });
+      });
+      var apBtn = root.querySelector('[data-apology]');
+      if (apBtn) apBtn.addEventListener('click', function () { window.apologizeModal(b); });
+      var undoBtn = root.querySelector('[data-undo-apology]');
+      if (undoBtn) undoBtn.addEventListener('click', function () {
+        A.busy(true);
+        A.apiCall('undoApology', { bookingId: b.id })
+          .then(function () { A.toast('تم إلغاء الاعتذار — الفترة رجعت للفريق', 'ok'); openBookingModal(b.id); })
+          .catch(A.fail).finally(function () { A.busy(false); });
+      });
+      var delBk = root.querySelector('[data-del-booking]');
+      if (delBk) delBk.addEventListener('click', function () {
+        A.confirmBox('حذف نهائي', 'الحجز رقم ' + b.no + ' هيتشال من الشيت مع كل مدفوعاته. العملية مالهاش رجعة.', 'حذف نهائي', true)
+          .then(function (ok) {
+            if (!ok) return;
+            A.busy(true);
+            A.apiCall('deleteBooking', { id: b.id, confirm: 'DELETE' })
+              .then(function () {
+                A.closeModal();
+                A.toast('تم حذف الحجز نهائيًا من الشيت', 'ok');
+                A.render();
+              })
+              .catch(A.fail).finally(function () { A.busy(false); });
+          });
+      });
+      var stopBtn = root.querySelector('[data-stop-series]');
+      if (stopBtn) stopBtn.addEventListener('click', function () { window.stopSeriesModal(d.series, b); });
+      var edit = root.querySelector('[data-edit]');
+      if (edit) edit.addEventListener('click', function () { editBookingModal(b); });
+      var cancel = root.querySelector('[data-cancel]');
+      if (cancel) cancel.addEventListener('click', function () { cancelBooking(b); });
+      root.querySelector('[data-print]').addEventListener('click', function () { printBooking(b, d.payments); });
+      var waBtn = root.querySelector('[data-wa-booking]');
+      if (waBtn) waBtn.addEventListener('click', function () {
+        var link = A.waLink(b);
+        if (!link) { A.toast('رقم موبايل العميل مش مكتوب صح — ظبطه من «تعديل» الأول', 'warn'); return; }
+        window.open(link, '_blank');
+      });
+    }).catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  /* ---------------- تسجيل دفعة ---------------- */
+  function paymentModal(b) {
+    var reqId = A.uuid();
+    var isRefund = false;
+    var body = '<div class="notice info" style="margin-bottom:12px"><span>💰</span><div>' +
+      'الإجمالي ' + money(b.total) + ' — المحصّل ' + money(b.paid) + ' — المتبقي <b>' + money(b.remaining) + '</b></div></div>' +
+      '<div class="field-row">' +
+      '<div class="field"><label>نوع العملية</label><select id="pm-kind">' +
+      '<option value="تحصيل">تحصيل دفعة</option><option value="استرداد">استرداد مبلغ</option></select></div>' +
+      '<div class="field"><label>المبلغ</label><input id="pm-amount" type="number" inputmode="decimal" step="1" min="0" value="' + Math.max(0, b.remaining) + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>طريقة الدفع</label><select id="pm-method">' +
+      methods().map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input id="pm-note" type="text" placeholder="مثال: باقي الحساب"></div>';
+
+    A.modal('تسجيل دفعة', body,
+      '<button class="btn ghost" data-x="no">إلغاء</button><button class="btn" data-x="yes">حفظ الدفعة</button>');
+
+    var root = document.getElementById('modal-root');
+    root.querySelector('#pm-kind').addEventListener('change', function () {
+      isRefund = this.value === 'استرداد';
+      var amt = root.querySelector('#pm-amount');
+      amt.value = isRefund ? Math.max(0, b.paid) : Math.max(0, b.remaining);
+      amt.max = isRefund ? b.paid : b.remaining;
+    });
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      var amount = num(root.querySelector('#pm-amount').value);
+      if (!(amount > 0)) { A.toast('أدخل مبلغ صحيح', 'warn'); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('addPayment', {
+        bookingId: b.id, amount: amount, method: root.querySelector('#pm-method').value,
+        kind: isRefund ? 'استرداد' : 'تحصيل', note: root.querySelector('#pm-note').value, requestId: reqId
+      }).then(function () {
+        A.closeModal();
+        A.toast('تم تسجيل الدفعة', 'ok');
+        openBookingModal(b.id);
+        if (A.S.route.indexOf('#/schedule') === 0) A.render();
+      }).catch(function (err) {
+        A.fail(err);
+        btn.disabled = false;
+      }).finally(function () { A.busy(false); });
+    });
+  }
+
+  /* ---------------- تعديل حجز ---------------- */
+  function editBookingModal(b) {
+    var body = '<div class="field"><label>التاريخ</label><input id="ed-date" type="date" value="' + b.date + '"></div>' +
+      '<div class="field-row"><div class="field"><label>من</label><input id="ed-from" type="time" value="' + b.from + '"></div>' +
+      '<div class="field"><label>إلى</label><input id="ed-to" type="time" value="' + b.to + '"></div></div>' +
+      '<div class="field"><label>اسم العميل</label><input id="ed-name" value="' + esc(b.customerName) + '"></div>' +
+      '<div class="field"><label>الهاتف</label><input id="ed-phone" type="tel" value="' + esc(b.phone) + '"></div>' +
+      '<div class="field"><label>الفريق</label><input id="ed-team" value="' + esc(b.team) + '"></div>' +
+      '<div class="field"><label>الخصم</label><input id="ed-discount" type="number" min="0" step="1" value="' + b.discount + '"></div>' +
+      '<div class="field"><label>ملاحظات</label><textarea id="ed-notes">' + esc(b.notes) + '</textarea></div>' +
+      '<div class="notice warn"><span>ℹ️</span><div>لو غيّرت الموعد، النظام يعيد فحص التعارض ويحسب السعر من جديد على الخادم.</div></div>';
+
+    A.modal('تعديل الحجز ' + esc(b.no), body,
+      '<button class="btn ghost" data-x="no">إلغاء</button><button class="btn" data-x="yes">حفظ التعديل</button>');
+
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('updateBooking', {
+        id: b.id, date: val('ed-date'), from: val('ed-from'), to: val('ed-to'),
+        customerName: val('ed-name'), phone: val('ed-phone'), team: val('ed-team'),
+        discount: num(val('ed-discount')), notes: val('ed-notes')
+      }).then(function () {
+        A.closeModal();
+        A.toast('تم تعديل الحجز', 'ok');
+        openBookingModal(b.id);
+        if (A.S.route.indexOf('#/schedule') === 0) A.render();
+      }).catch(function (err) {
+        A.fail(err);
+        btn.disabled = false;
+      }).finally(function () { A.busy(false); });
+    });
+  }
+
+  /* ---------------- إلغاء ---------------- */
+  function cancelBooking(b) {
+    var body = '<div class="notice warn" style="margin-bottom:12px"><span>⚠️</span><div>' +
+      'الحجز مش هيتحذف — هيتسجل ملغي بسببه، وتفضل كل عملياته المالية في السجلات والتقارير.</div></div>' +
+      '<div class="field"><label>سبب الإلغاء *</label><textarea id="cn-reason" placeholder="مثال: العميل اعتذر / ظروف جوية"></textarea></div>' +
+      (b.paid > 0 ? '<div class="notice info"><span>💰</span><div>فيه ' + money(b.paid) + ' محصّلة على الحجز. لو رجعت للعميل مبلغ، سجّله استرداد من تفاصيل الحجز.</div></div>' : '');
+
+    A.modal('إلغاء الحجز ' + esc(b.no), body,
+      '<button class="btn ghost" data-x="no">رجوع</button><button class="btn danger" data-x="yes">تأكيد الإلغاء</button>');
+
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      var reason = val('cn-reason').trim();
+      if (!reason) { A.toast('اكتب سبب الإلغاء', 'warn'); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('cancelBooking', { id: b.id, reason: reason }).then(function () {
+        A.closeModal();
+        A.toast('تم إلغاء الحجز', 'ok');
+        if (A.S.route.indexOf('#/schedule') === 0) A.render();
+        else openBookingModal(b.id);
+      }).catch(function (err) {
+        A.fail(err);
+        btn.disabled = false;
+      }).finally(function () { A.busy(false); });
+    });
+  }
+
+  /* ---------------- إغلاق فترة ---------------- */
+  window.openClosureModal = function (date) {
+    var body = '<div class="field"><label>التاريخ</label><input id="cl-date" type="date" value="' + (date || A.todayStr()) + '"></div>' +
+      '<div class="field"><label><input type="checkbox" id="cl-allday" style="width:auto;margin-inline-end:6px">إغلاق اليوم كله</label></div>' +
+      '<div class="field-row" id="cl-times"><div class="field"><label>من</label><input id="cl-from" type="time" value="16:00"></div>' +
+      '<div class="field"><label>إلى</label><input id="cl-to" type="time" value="18:00"></div></div>' +
+      '<div class="field"><label>السبب *</label><input id="cl-reason" placeholder="مثال: صيانة النجيلة"></div>' +
+      '<div class="notice info"><span>ℹ️</span><div>الفترات المغلقة تظهر في جدول المواعيد ولا يمكن حجزها. لو فيه حجوزات قائمة في الفترة، النظام يرفض الإغلاق.</div></div>';
+
+    A.modal('إغلاق فترة', body,
+      '<button class="btn ghost" data-x="no">إلغاء</button><button class="btn warn" data-x="yes">تنفيذ الإغلاق</button>');
+
+    var root = document.getElementById('modal-root');
+    root.querySelector('#cl-allday').addEventListener('change', function () {
+      root.querySelector('#cl-times').style.display = this.checked ? 'none' : 'grid';
+    });
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('addClosure', {
+        date: val('cl-date'), allDay: root.querySelector('#cl-allday').checked,
+        from: val('cl-from'), to: val('cl-to'), reason: val('cl-reason')
+      }).then(function () {
+        A.closeModal();
+        A.toast('تم تسجيل الإغلاق', 'ok');
+        A.render();
+      }).catch(function (err) {
+        A.fail(err);
+        btn.disabled = false;
+      }).finally(function () { A.busy(false); });
+    });
+  };
+
+  /* ---------------- طباعة حجز ---------------- */
+  function printBooking(b, payments) {
+    var h = '<h1>' + esc(A.S.stadium) + '</h1><div class="print-sub">إيصال حجز رقم ' + esc(b.no) + '</div>';
+    h += '<table><tr><th>العميل</th><td>' + esc(b.customerName) + '</td><th>الهاتف</th><td>' + esc(b.phone) + '</td></tr>' +
+      '<tr><th>التاريخ</th><td>' + esc(b.date) + ' — ' + A.dayName(b.date) + '</td><th>الوقت</th><td>' + b.from + ' – ' + b.to + '</td></tr>' +
+      '<tr><th>الفريق</th><td>' + esc(b.team || '—') + '</td><th>المدة</th><td>' + b.duration + ' دقيقة</td></tr>' +
+      '<tr><th>سعر الساعة</th><td>' + money(b.rate) + '</td><th>الخصم</th><td>' + money(b.discount) + '</td></tr>' +
+      '<tr><th>الإجمالي</th><td><b>' + money(b.total) + '</b></td><th>المحصّل</th><td>' + money(b.paid) + '</td></tr>' +
+      '<tr><th>المتبقي</th><td><b>' + money(b.remaining) + '</b></td><th>الحالة</th><td>' + esc(b.status) + ' / ' + esc(b.payState) + '</td></tr></table>';
+    if (payments && payments.length) {
+      h += '<h3 style="font-size:14px;margin-top:16px">المدفوعات</h3><table><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th>المبلغ</th></tr>' +
+        payments.map(function (p) {
+          return '<tr><td>' + esc(String(p.paidAt).slice(0, 16)) + '</td><td>' + esc(p.kind) + '</td><td>' + esc(p.method) + '</td><td>' + money(p.amount) + '</td></tr>';
+        }).join('') + '</table>';
+    }
+    if (b.notes) h += '<p style="font-size:12px;margin-top:12px"><b>ملاحظات:</b> ' + esc(b.notes) + '</p>';
+    h += '<div class="sig"><span>توقيع المسؤول: ....................</span><span>توقيع العميل: ....................</span></div>';
+    A.printHTML(h);
+  }
+  window.printBooking = printBooking;
+})();
+</script>
+
+<script>
+/* ============================================================
+   ملعب المليجي — العملاء، المصروفات، والتقارير.
+   ============================================================ */
+(function () {
+  'use strict';
+  var A = window.APP;
+  var esc = A.esc, money = A.money, num = A.num;
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function isOwner() { return A.S.user && A.S.user.role === 'owner'; }
+
+  /* ============================================================
+     العملاء
+     ============================================================ */
+  window.viewCustomers = function () {
+    var h = '<div class="page-title"><div><h2>العملاء</h2><div class="sub">سجل العملاء وعدد حجوزاتهم ومستحقاتهم</div></div></div>';
+    h += '<div class="card" style="padding:12px"><input id="cu-q" type="search" placeholder="ابحث بالاسم أو الهاتف" style="width:100%;padding:11px 12px;border:1.5px solid #e2e8f0;border-radius:11px"></div>';
+    h += '<div id="cu-list"><div class="empty">جارٍ التحميل…</div></div>';
+    document.getElementById('view').innerHTML = h;
+
+    document.getElementById('cu-q').addEventListener('input', A.debounce(load, 350));
+    load();
+
+    function load() {
+      return A.apiCall('listCustomers', { query: val('cu-q') }).then(function (d) {
+        var list = document.getElementById('cu-list');
+        if (!d.customers.length) {
+          list.innerHTML = '<div class="empty"><span class="big">👥</span>مفيش عملاء مسجلين لسه</div>';
+          return;
+        }
+        list.innerHTML = '<div class="list">' + d.customers.map(function (c) {
+          return '<div class="item clickable" data-act="open-customer" data-id="' + esc(c.id) + '" data-phone="' + esc(c.phone) + '" data-name="' + esc(c.name) + '">' +
+            '<div class="main"><div class="title">' + esc(c.name) + '</div>' +
+            '<div class="meta"><span>📞 ' + esc(c.phone) + '</span>' +
+            (c.team ? '<span>👥 ' + esc(c.team) + '</span>' : '') +
+            '<span>' + c.bookingsCount + ' حجز</span></div></div>' +
+            '<div class="side">' + (c.dueTotal > 0 ? '<span style="color:#b45309">متبقي ' + money(c.dueTotal) + '</span>' : '<span style="color:#166534">مسدد</span>') + '</div></div>';
+        }).join('') + '</div>';
+      }).catch(A.fail);
+    }
+  };
+
+  window.ACTIONS['open-customer'] = function (el) {
+    var phone = el.getAttribute('data-phone');
+    A.busy(true);
+    A.apiCall('listBookings', { query: phone, limit: 100 }).then(function (d) {
+      var body = '<div class="kv"><span class="k">الهاتف</span><span class="v"><a href="tel:' + esc(phone) + '">' + esc(phone) + '</a></span></div>' +
+        '<div class="kv"><span class="k">عدد الحجوزات</span><span class="v">' + d.total + '</span></div>';
+      if (d.bookings.length) {
+        body += '<div class="list" style="margin-top:12px">' + d.bookings.map(A.bookingItem).join('') + '</div>';
+      } else {
+        body += '<div class="empty">مفيش حجوزات</div>';
+      }
+      var cfoot = '<button class="btn ghost" data-close3="1">إغلاق</button>';
+      if (A.S.user && A.S.user.role === 'owner' && !d.total) {
+        cfoot = '<button class="btn danger" data-del-cust="1">حذف العميل</button>' + cfoot;
+      }
+      A.modal('العميل: ' + esc(el.getAttribute('data-name')), body, cfoot);
+      document.getElementById('modal-root').addEventListener('click', function (e) {
+        if (e.target.closest('[data-close3]')) A.closeModal();
+      });
+      var delCust = document.querySelector('[data-del-cust]');
+      if (delCust) delCust.addEventListener('click', function () {
+        A.confirmBox('حذف العميل', 'العميل ' + el.getAttribute('data-name') + ' هيتشال من سجل العملاء نهائيًا.', 'حذف', true)
+          .then(function (ok) {
+            if (!ok) return;
+            A.busy(true);
+            A.apiCall('deleteCustomer', { id: el.getAttribute('data-id'), confirm: 'DELETE' })
+              .then(function () { A.closeModal(); A.toast('تم حذف العميل', 'ok'); A.render(); })
+              .catch(A.fail).finally(function () { A.busy(false); });
+          });
+      });
+    }).catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  /* ============================================================
+     المصروفات
+     ============================================================ */
+  window.viewExpenses = function () {
+    var month = A.todayStr().slice(0, 7);
+    var types = (A.S.settings && A.S.settings.expenseTypes) || ['كهرباء', 'مياه', 'صيانة', 'أخرى'];
+    var h = '<div class="page-title"><div><h2>المصروفات</h2><div class="sub">مصروفات التشغيل</div></div></div>';
+
+    h += '<form id="ex-form"><div class="card"><h3>إضافة مصروف</h3>' +
+      '<div class="field-row"><div class="field"><label>التاريخ</label><input type="date" id="ex-date" value="' + A.todayStr() + '"></div>' +
+      '<div class="field"><label>المبلغ</label><input type="number" inputmode="decimal" min="0" step="1" id="ex-amount" placeholder="0"></div></div>' +
+      '<div class="field-row"><div class="field"><label>النوع</label><select id="ex-type">' +
+      types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>طريقة الدفع</label><select id="ex-method">' +
+      ((A.S.settings && A.S.settings.methods) || ['نقدًا']).map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') +
+      '</select></div></div>' +
+      '<div class="field"><label>الوصف</label><input id="ex-desc" placeholder="مثال: فاتورة كهرباء نوفمبر"></div>' +
+      '<button class="btn block" type="submit" id="ex-save">حفظ المصروف</button>' +
+      '</div></form>';
+
+    h += '<div class="card" style="padding:12px"><div class="field" style="margin:0"><label>عرض مصروفات شهر</label>' +
+      '<input type="month" id="ex-month" value="' + month + '"></div></div>';
+    h += '<div id="ex-list"><div class="empty">جارٍ التحميل…</div></div>';
+    document.getElementById('view').innerHTML = h;
+
+    var reqId = A.uuid();
+    document.getElementById('ex-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('ex-save');
+      if (!(num(val('ex-amount')) > 0)) { A.toast('أدخل مبلغ صحيح', 'warn'); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('addExpense', {
+        date: val('ex-date'), amount: num(val('ex-amount')), type: val('ex-type'),
+        method: val('ex-method'), desc: val('ex-desc'), requestId: reqId
+      }).then(function () {
+        A.toast('تم تسجيل المصروف', 'ok');
+        reqId = A.uuid();
+        document.getElementById('ex-amount').value = '';
+        document.getElementById('ex-desc').value = '';
+        load();
+      }).catch(A.fail).finally(function () { btn.disabled = false; A.busy(false); });
+    });
+    document.getElementById('ex-month').addEventListener('change', load);
+    load();
+
+    function load() {
+      var m = val('ex-month') || month;
+      var from = m + '-01', to = m + '-31';
+      return A.apiCall('listExpenses', { from: from, to: to }).then(function (d) {
+        var list = document.getElementById('ex-list');
+        if (!d.expenses.length) {
+          list.innerHTML = '<div class="card"><div class="empty"><span class="big">🧾</span>مفيش مصروفات في الشهر ده</div></div>';
+          return;
+        }
+        var h2 = '<div class="card"><h3>مصروفات ' + m + ' — الإجمالي ' + money(d.total) + '</h3><div class="list">';
+        h2 += d.expenses.map(function (e) {
+          return '<div class="item"><div class="main"><div class="title">' + esc(e.type) + '</div>' +
+            '<div class="meta"><span>' + A.fmtShort(e.date) + '</span>' +
+            (e.desc ? '<span>' + esc(e.desc) + '</span>' : '') +
+            '<span>' + esc(e.method) + '</span></div></div>' +
+            '<div class="side">' + money(e.amount) +
+            (isOwner() ? '<div><button class="btn ghost sm" data-act="del-expense" data-id="' + esc(e.id) + '" style="margin-top:6px">حذف</button></div>' : '') +
+            '</div></div>';
+        }).join('');
+        h2 += '</div></div>';
+        list.innerHTML = h2;
+      }).catch(A.fail);
+    }
+  };
+
+  window.ACTIONS['del-expense'] = function (el) {
+    A.confirmBox('حذف مصروف', 'هل تريد حذف المصروف نهائيًا؟ العملية تُسجَّل في سجل العمليات.', 'حذف', true)
+      .then(function (ok) {
+        if (!ok) return;
+        A.busy(true);
+        A.apiCall('deleteExpense', { id: el.getAttribute('data-id') })
+          .then(function () { A.toast('تم الحذف', 'ok'); A.render(); })
+          .catch(A.fail).finally(function () { A.busy(false); });
+      });
+  };
+
+  /* ============================================================
+     التقارير
+     ============================================================ */
+  var R = { kind: 'month', from: '', to: '', data: null };
+
+  window.viewReports = function () {
+    var h = '<div class="page-title"><div><h2>التقارير</h2><div class="sub">الإيرادات والتحصيل والمصروفات والإشغال</div></div>' +
+      '<button class="btn ghost sm" data-act="rep-print">طباعة</button></div>';
+    h += '<div class="card" style="padding:12px">' +
+      '<div class="chips" id="rep-chips">' +
+      [['day', 'اليوم'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر'], ['custom', 'فترة مخصصة']].map(function (k) {
+        return '<button class="chip ' + (R.kind === k[0] ? 'active' : '') + '" data-act="rep-kind" data-k="' + k[0] + '">' + k[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="field-row" id="rep-custom" style="display:' + (R.kind === 'custom' ? 'grid' : 'none') + '">' +
+      '<div class="field" style="margin:0"><label>من</label><input type="date" id="rep-from" value="' + (R.from || A.addDaysStr(A.todayStr(), -30)) + '"></div>' +
+      '<div class="field" style="margin:0"><label>إلى</label><input type="date" id="rep-to" value="' + (R.to || A.todayStr()) + '"></div>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" data-act="rep-csv">تصدير CSV</button>' +
+      '<button class="btn ghost sm" data-act="rep-refresh">تحديث ملخص الشيت</button></div>' +
+      '</div>';
+    h += '<div id="rep-body"><div class="empty">جارٍ التحميل…</div></div>';
+    document.getElementById('view').innerHTML = h;
+
+    ['rep-from', 'rep-to'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.addEventListener('change', function () { R.from = val('rep-from'); R.to = val('rep-to'); load(); });
+    });
+    load();
+  };
+
+  window.ACTIONS['rep-kind'] = function (el) {
+    R.kind = el.getAttribute('data-k');
+    Array.prototype.forEach.call(document.querySelectorAll('#rep-chips .chip'), function (c) { c.classList.remove('active'); });
+    el.classList.add('active');
+    var box = document.getElementById('rep-custom');
+    if (box) box.style.display = R.kind === 'custom' ? 'grid' : 'none';
+    load();
+  };
+
+  window.ACTIONS['rep-csv'] = function () {
+    if (!R.data) { A.toast('حمّل التقرير الأول', 'warn'); return; }
+    var rows = [['التاريخ', 'حجوزات', 'ساعات', 'قيمة الحجوزات', 'المحصّل', 'نقد داخل', 'مصروفات', 'صافي']];
+    R.data.daily.forEach(function (d) {
+      rows.push([d.date, d.bookings, d.hours, d.gross, d.collected, d.cashIn || 0, d.expenses, d.net]);
+    });
+    rows.push([]);
+    rows.push(['الإجمالي', R.data.bookings, R.data.hoursBooked, R.data.gross, R.data.collected, R.data.cashIn, R.data.expenses, R.data.net]);
+    A.csvDownload('report-' + R.data.from + '_' + R.data.to + '.csv', rows);
+    A.toast('تم تصدير الملف', 'ok');
+  };
+
+  window.ACTIONS['rep-refresh'] = function () {
+    var p = period();
+    A.busy(true);
+    A.apiCall('refreshSummary', { from: p.from, to: p.to })
+      .then(function () { A.toast('تم تحديث ورقة ملخص التقارير', 'ok'); })
+      .catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  window.ACTIONS['rep-print'] = function () {
+    if (!R.data) { A.toast('حمّل التقرير الأول', 'warn'); return; }
+    var d = R.data;
+    var h = '<h1>' + esc(A.S.stadium) + '</h1><div class="print-sub">تقرير من ' + d.from + ' إلى ' + d.to + '</div>';
+    h += '<table><tr><th>قيمة الحجوزات</th><td>' + money(d.gross) + '</td><th>المحصّل على الحجوزات</th><td>' + money(d.collected) + '</td></tr>' +
+      '<tr><th>النقد الداخل</th><td>' + money(d.cashIn) + '</td><th>المتبقي على العملاء</th><td>' + money(d.due) + '</td></tr>' +
+      '<tr><th>المصروفات</th><td>' + money(d.expenses) + '</td><th>صافي النقد</th><td>' + money(d.net) + '</td></tr>' +
+      '<tr><th>عدد الحجوزات</th><td>' + d.bookings + '</td><th>ساعات اللعب</th><td>' + d.hoursBooked + '</td></tr>' +
+      '<tr><th>الإشغال</th><td>' + d.occupancy + '%</td><th>الملغاة</th><td>' + d.cancelled + '</td></tr></table>';
+    h += '<h3 style="font-size:14px;margin-top:16px">التفصيل اليومي</h3><table><tr><th>التاريخ</th><th>حجوزات</th><th>ساعات</th><th>قيمة</th><th>محصّل</th><th>مصروفات</th><th>صافي</th></tr>' +
+      d.daily.map(function (x) {
+        return '<tr><td>' + x.date + '</td><td>' + x.bookings + '</td><td>' + x.hours + '</td><td>' + money(x.gross) + '</td><td>' + money(x.collected) + '</td><td>' + money(x.expenses) + '</td><td>' + money(x.net) + '</td></tr>';
+      }).join('') + '</table>';
+    A.printHTML(h);
+  };
+
+  function period() {
+    var today = A.todayStr();
+    if (R.kind === 'day') return { from: today, to: today };
+    if (R.kind === 'week') return { from: A.addDaysStr(today, -6), to: today };
+    if (R.kind === 'month') return { from: today.slice(0, 8) + '01', to: today.slice(0, 8) + '31' };
+    return { from: R.from || val('rep-from') || today, to: R.to || val('rep-to') || today };
+  }
+
+  function load() {
+    var p = period();
+    R.from = p.from; R.to = p.to;
+    return A.apiCall('report', { from: p.from, to: p.to }).then(function (d) {
+      R.data = d;
+      var h = '';
+      h += '<div class="grid grid-4" style="margin-bottom:14px">' +
+        A.stat('قيمة الحجوزات', money(d.gross), d.tentative ? 'مبدئي ' + money(d.tentative) : d.bookings + ' حجز', 'dark') +
+        A.stat('المحصّل على الحجوزات', money(d.collected), 'متبقي ' + money(d.due), 'green') +
+        A.stat('النقد الداخل', money(d.cashIn), d.refunds ? 'منها استرداد ' + money(d.refunds) : '', 'blue') +
+        A.stat('المصروفات', money(d.expenses), '', 'red') +
+        A.stat('صافي النقد', money(d.net), 'داخل − مصروفات', 'green') +
+        A.stat('ساعات اللعب', d.hoursBooked + ' س', 'من ' + d.hoursAvailable + ' س', 'blue') +
+        A.stat('نسبة الإشغال', d.occupancy + '%', 'بعد استبعاد الإغلاقات', 'dark') +
+        A.stat('حجوزات ملغاة', d.cancelled, d.cancelledValue ? money(d.cancelledValue) : '—', 'amber') +
+        '</div>';
+
+      h += '<div class="notice info"><span>ℹ️</span><div><b>قيمة الحجوزات</b> ليست فلوس في الدرج. ' +
+        '<b>المحصّل على الحجوزات</b> = المدفوع على حجوزات الفترة. <b>النقد الداخل</b> = اللي دخل الخزنة فعلًا في الفترة (بعد الاستردادات).</div></div>';
+
+      h += '<div class="card"><h3>التفصيل اليومي</h3><div class="table-wrap"><table class="data">' +
+        '<tr><th>اليوم</th><th>حجوزات</th><th>ساعات</th><th>قيمة</th><th>محصّل</th><th>مصروفات</th><th>صافي</th></tr>' +
+        d.daily.slice().reverse().map(function (x) {
+          return '<tr><td>' + A.fmtShort(x.date) + '</td><td class="num">' + x.bookings + '</td><td class="num">' + x.hours + '</td>' +
+            '<td class="num">' + money(x.gross) + '</td><td class="num">' + money(x.collected) + '</td>' +
+            '<td class="num">' + money(x.expenses) + '</td><td class="num">' + money(x.net) + '</td></tr>';
+        }).join('') + '</table></div></div>';
+
+      if (d.byWeekday.length) {
+        h += '<div class="card"><h3>أكثر أيام الأسبوع ازدحامًا</h3><div class="table-wrap"><table class="data">' +
+          '<tr><th>اليوم</th><th>حجوزات</th><th>ساعات</th></tr>' +
+          d.byWeekday.slice().sort(function (a, b) { return b.bookings - a.bookings; }).map(function (x) {
+            return '<tr><td>' + esc(x.day) + '</td><td class="num">' + x.bookings + '</td><td class="num">' + x.hours + '</td></tr>';
+          }).join('') + '</table></div></div>';
+      }
+
+      if (d.byHour.length) {
+        h += '<div class="card"><h3>الفترات الأكثر طلبًا</h3><div class="table-wrap"><table class="data">' +
+          '<tr><th>تبدأ الساعة</th><th>عدد الحجوزات</th></tr>' +
+          d.byHour.slice().sort(function (a, b) { return b.bookings - a.bookings; }).slice(0, 8).map(function (x) {
+            return '<tr><td class="num">' + esc(x.band) + '</td><td class="num">' + x.bookings + '</td></tr>';
+          }).join('') + '</table></div></div>';
+      }
+
+      if (d.topCustomers.length) {
+        h += '<div class="card"><h3>العملاء الأكثر حجزًا</h3><div class="table-wrap"><table class="data">' +
+          '<tr><th>العميل</th><th>الهاتف</th><th>حجوزات</th><th>قيمة</th></tr>' +
+          d.topCustomers.map(function (c) {
+            return '<tr><td>' + esc(c.name) + '</td><td class="num">' + esc(c.phone) + '</td><td class="num">' + c.bookings + '</td><td class="num">' + money(c.total) + '</td></tr>';
+          }).join('') + '</table></div></div>';
+      }
+
+      if (d.expenseByType.length) {
+        h += '<div class="card"><h3>المصروفات حسب النوع</h3><div class="table-wrap"><table class="data">' +
+          '<tr><th>النوع</th><th>المبلغ</th></tr>' +
+          d.expenseByType.map(function (x) {
+            return '<tr><td>' + esc(x.type) + '</td><td class="num">' + money(x.amount) + '</td></tr>';
+          }).join('') + '</table></div></div>';
+      }
+
+      document.getElementById('rep-body').innerHTML = h;
+    }).catch(function (e) {
+      var b = document.getElementById('rep-body');
+      if (b) b.innerHTML = '<div class="notice warn">' + esc(e.message) + '</div>';
+    });
+  }
+})();
+</script>
+
+<script>
+/* ============================================================
+   ملعب المليجي — الإعدادات: بيانات الملعب، الأسعار، ساعات العمل،
+   قواعد التسعير، الإغلاقات، المستخدمون، كلمة المرور.
+   ============================================================ */
+(function () {
+  'use strict';
+  var A = window.APP;
+  var esc = A.esc, money = A.money, num = A.num;
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function chk(id) { var e = document.getElementById(id); return !!(e && e.checked); }
+  function isOwner() { return A.S.user && A.S.user.role === 'owner'; }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  var hourRows = null;
+
+  function initHourRows(s) {
+    var rows = (s.hours || []).map(function (r) {
+      return { day: num(r.day), open: !!r.open, from: r.from, to: r.to };
+    });
+    var have = {};
+    rows.forEach(function (r) { have[r.day] = true; });
+    for (var d = 0; d < 7; d++) if (!have[d]) rows.push({ day: d, open: false, from: '15:00', to: '23:00' });
+    rows.sort(function (a, b) { return a.day - b.day || String(a.from).localeCompare(String(b.from)); });
+    return rows;
+  }
+
+  function collectHours() {
+    var out = [];
+    all('#hr-table .hr-row').forEach(function (tr) {
+      out.push({
+        day: num(tr.getAttribute('data-day')),
+        open: tr.querySelector('.hr-open').checked,
+        from: tr.querySelector('.hr-from').value,
+        to: tr.querySelector('.hr-to').value
+      });
+    });
+    hourRows = out;
+    return out;
+  }
+
+  function renderHoursTable(owner) {
+    var box = document.getElementById('hr-table');
+    if (!box) return;
+    var rows = hourRows || [];
+    var byDay = {};
+    rows.forEach(function (r, i) { r._i = i; (byDay[r.day] = byDay[r.day] || []).push(r); });
+    var html = '';
+    for (var d = 0; d < 7; d++) {
+      var list = byDay[d] || [];
+      html += '<div class="hr-day"><div class="hr-name">' + A.DAYS[d] +
+        (owner ? '<button class="btn ghost sm" data-act="hr-add" data-day="' + d + '" title="إضافة فترة تانية">＋ فترة</button>' : '') +
+        '</div>';
+      if (!list.length) {
+        html += '<div class="hint" style="font-size:11.5px;color:#94a3b8">مقفول</div>';
+      }
+      list.forEach(function (r) {
+        html += '<div class="hr-row" data-day="' + r.day + '" data-idx="' + r._i + '">' +
+          '<label class="hr-open-lbl"><input type="checkbox" class="hr-open" ' + (r.open ? 'checked' : '') + ' ' + (owner ? '' : 'disabled') + '> مفتوح</label>' +
+          '<div class="hr-times">' +
+          '<input type="time" class="hr-from" value="' + esc(hhmmJS(r.from)) + '" ' + (owner ? '' : 'disabled') + '>' +
+          '<span>إلى</span>' +
+          '<input type="time" class="hr-to" value="' + esc(hhmmJS(r.to)) + '" ' + (owner ? '' : 'disabled') + '>' +
+          (owner && list.length > 1 ? '<button class="btn ghost sm" data-act="hr-del" data-idx="' + r._i + '" title="حذف الفترة">✕</button>' : '') +
+          '</div></div>';
+      });
+      html += '</div>';
+    }
+    box.innerHTML = html;
+  }
+
+    function hhmmJS(v) {
+    if (v === null || v === undefined || v === '') return '';
+    if (Object.prototype.toString.call(v) === '[object Date]') {
+      var hh = v.getHours(), mi = v.getMinutes();
+      return (hh < 10 ? '0' + hh : String(hh)) + ':' + (mi < 10 ? '0' + mi : String(mi));
+    }
+    var str = String(v);
+    var mt = str.match(/(\d{1,2}):(\d{2})/);
+    if (mt) {
+      var h2 = Number(mt[1]), m2 = Number(mt[2]);
+      return (h2 < 10 ? '0' + h2 : String(h2)) + ':' + (m2 < 10 ? '0' + m2 : String(m2));
+    }
+    return str;
+  }
+
+  window.viewSettings = function () {
+    var s = A.S.settings || {};
+    var m = s.settings || {};
+    var owner = isOwner();
+    var ro = owner ? '' : 'disabled';
+    var h = '<div class="page-title"><div><h2>الإعدادات</h2><div class="sub">' + (owner ? 'تحكم كامل في الملعب والأسعار والمواعيد' : 'عرض فقط — التعديل لصاحب الملعب') + '</div></div></div>';
+
+    if (!owner) {
+      h += '<div class="notice info"><span>🔒</span><div>حسابك «مسؤول حجوزات»: تقدر تسجل حجوزات ومدفوعات ومصروفات، لكن تعديل الأسعار والإعدادات والمستخدمين لصاحب الملعب فقط.</div></div>';
+    }
+
+    h += '<form id="st-form"><div class="card"><h3>🏟️ بيانات الملعب</h3>' +
+      '<div class="field"><label>اسم الملعب</label><input id="st-name" value="' + esc(m.stadium_name || '') + '" ' + ro + '></div>' +
+      '<div class="field-row"><div class="field"><label>رقم التواصل</label><input id="st-phone" value="' + esc(m.phone || '') + '" ' + ro + '></div>' +
+      '<div class="field"><label>العملة</label><input id="st-currency" value="' + esc(m.currency || 'جنيه') + '" ' + ro + '></div></div>' +
+      '<div class="field"><label>العنوان</label><input id="st-address" value="' + esc(m.address || '') + '" ' + ro + '></div>' +
+      '</div>';
+
+    h += '<div class="card"><h3>💵 الأسعار والمواعيد</h3>' +
+      (s.configured ? '' : '<div class="notice warn" style="margin-bottom:12px"><span>⚠️</span><div>القيم الحالية تجريبية. اكتب أسعارك وساعاتك الحقيقية واضغط حفظ — بعدها يختفي تنبيه «بيانات تجريبية».</div></div>') +
+      '<div class="field-row"><div class="field"><label>سعر الساعة الأساسي</label><input id="st-rate" type="number" min="0" step="1" value="' + esc(m.default_rate || '') + '" ' + ro + '></div>' +
+      '<div class="field"><label>العربون الافتراضي</label><input id="st-deposit" type="number" min="0" step="1" value="' + esc(m.default_deposit || '0') + '" ' + ro + '></div></div>' +
+      '<div class="field-row"><div class="field"><label>مدة الحجز الافتراضية (دقيقة)</label><input id="st-slot" type="number" min="15" max="240" step="15" value="' + esc(m.default_slot_minutes || '60') + '" ' + ro + '></div>' +
+      '<div class="field"><label>خطوة عرض المواعيد (دقيقة)</label><input id="st-step" type="number" min="15" max="240" step="15" value="' + esc(m.slot_step_minutes || '60') + '" ' + ro + '></div></div>' +
+      '<div class="field-row"><div class="field"><label>أقل مدة حجز (دقيقة)</label><input id="st-min" type="number" min="15" step="15" value="' + esc(m.min_duration_minutes || '60') + '" ' + ro + '></div>' +
+      '<div class="field"><label>أقصى مدة حجز (دقيقة)</label><input id="st-max" type="number" min="30" step="15" value="' + esc(m.max_duration_minutes || '240') + '" ' + ro + '></div></div>' +
+      '<div class="field"><label><input type="checkbox" id="st-overnight" style="width:auto;margin-inline-end:6px" ' + (m.allow_overnight === 'true' ? 'checked' : '') + ' ' + ro + '> السماح بحجز يعبر منتصف الليل</label></div>' +
+      '<div class="field"><label><input type="checkbox" id="st-outside" style="width:auto;margin-inline-end:6px" ' + (m.allow_outside_hours === 'true' ? 'checked' : '') + ' ' + ro + '> السماح بالحجز خارج ساعات العمل</label></div>' +
+      '<div class="field"><label>سياسة إلغاء الحجز</label><textarea id="st-cancel" ' + ro + '>' + esc(m.cancellation_policy || '') + '</textarea></div>' +
+      '<div class="field"><label>طرق الدفع (مفصولة بفاصلة)</label><input id="st-methods" value="' + esc(m.payment_methods || '') + '" ' + ro + '></div>' +
+      '<div class="field"><label>أنواع المصروفات (مفصولة بفاصلة)</label><input id="st-extypes" value="' + esc(m.expense_types || '') + '" ' + ro + '></div>' +
+      (owner ? '<button class="btn block" type="submit" id="st-save">حفظ الإعدادات</button>' : '') +
+      '</div></form>';
+
+    // ساعات العمل (بتدعم أكتر من فترة في نفس اليوم)
+    h += '<div class="card"><h3>🕒 ساعات العمل</h3>' +
+      '<div id="hr-table"></div>' +
+      '<div class="hint" style="font-size:11.5px;color:#64748b;margin-top:8px">لو الملعب بيفتح فترتين في اليوم (مثلًا عصر ومساء)، اضغط ＋ في اليوم ده وضيف الفترة التانية.</div>' +
+      (owner ? '<button class="btn block" style="margin-top:10px" data-act="save-hours">حفظ ساعات العمل</button>' : '') +
+      '</div>';
+
+    // قواعد الأسعار
+    h += '<div class="card"><h3>🏷️ قواعد الأسعار</h3>';
+    if (!(s.pricing || []).length) {
+      h += '<div class="empty"><span class="big">🏷️</span>مفيش قواعد — السعر الأساسي هو المستخدم</div>';
+    } else {
+      h += '<div class="list">' + s.pricing.map(function (r) {
+        var scope = r.scope === 'يوم أسبوع' ? 'كل ' + A.DAYS[num(r.day)] : (r.scope === 'تاريخ محدد' ? A.fmtShort(r.date) : 'كل الأوقات');
+        return '<div class="item"><div class="main"><div class="title">' + esc(r.name) + ' ' +
+          (r.active ? '<span class="badge green">مفعّل</span>' : '<span class="badge gray">موقوف</span>') + '</div>' +
+          '<div class="meta"><span>' + esc(scope) + '</span><span>' + esc(r.from) + ' – ' + esc(r.to) + '</span>' +
+          '<span>' + money(r.rate) + '/ساعة</span></div></div>' +
+          (owner ? '<div class="side"><button class="btn ghost sm" data-act="del-pricing" data-id="' + esc(r.id) + '">حذف</button></div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+    }
+    if (owner) h += '<button class="btn ghost block" style="margin-top:10px" data-act="add-pricing">＋ إضافة قاعدة سعر</button>';
+    h += '</div>';
+
+    // الإغلاقات
+    h += '<div class="card"><h3>🚧 الإغلاقات (صيانة أو ظروف)</h3><div id="cl-list"><div class="empty">جارٍ التحميل…</div></div>' +
+      '<button class="btn ghost block" style="margin-top:10px" data-act="close-slot">＋ إغلاق فترة أو يوم</button></div>';
+
+    // المستخدمون
+    if (owner) {
+      h += '<div class="card"><h3>👤 المستخدمون والصلاحيات</h3><div id="us-list"><div class="empty">جارٍ التحميل…</div></div>' +
+        '<button class="btn ghost block" style="margin-top:10px" data-act="add-user">＋ إضافة مستخدم</button></div>';
+    }
+
+    // سجل العمليات (مالك الملعب)
+    if (owner) {
+      h += '<div class="card"><h3>📜 سجل العمليات</h3>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:10px">كل حجز وتعديل وإلغاء وتحصيل ومصروف وإعداد بيتسجل بالوقت والمستخدم.</div>' +
+        '<button class="btn ghost block" data-act="show-log">عرض آخر ٥٠ عملية</button></div>';
+    }
+
+    // كلمة المرور
+    h += '<form id="pw-form"><div class="card"><h3>🔑 تغيير كلمة المرور</h3>' +
+      '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pw-old" autocomplete="current-password"></div>' +
+      '<div class="field"><label>كلمة المرور الجديدة (6 حروف أو أرقام على الأقل)</label><input type="password" id="pw-new" autocomplete="new-password"></div>' +
+      '<button class="btn ghost block" type="submit">تغيير كلمة المرور</button></div></form>';
+
+    // عن النظام
+    h += '<div class="card"><h3>ℹ️ عن النظام</h3>' +
+      '<div class="kv"><span class="k">الإصدار</span><span class="v" dir="ltr">' + esc(A.BUILD || '') + '</span></div>' +
+      '<div class="kv"><span class="k">حسابك</span><span class="v">' + esc(A.S.user ? A.S.user.username : '') + ' (' + (owner ? 'مالك الملعب' : 'مسؤول حجوزات') + ')</span></div>' +
+      '<div class="kv"><span class="k">البيانات</span><span class="v">Google Sheets — حساب المنظمة</span></div>' +
+      '<div class="kv"><span class="k">المنطقة الزمنية</span><span class="v">Africa/Cairo</span></div>' +
+      '<div class="btn-row" style="margin-top:12px"><button class="btn ghost sm" data-act="logout">تسجيل الخروج</button></div>' +
+      '</div>';
+
+    document.getElementById('view').innerHTML = h;
+    hourRows = initHourRows(s);
+    renderHoursTable(owner);
+
+    var stForm = document.getElementById('st-form');
+    if (stForm) stForm.addEventListener('submit', function (e) { e.preventDefault(); saveSettings(); });
+    document.getElementById('pw-form').addEventListener('submit', function (e) { e.preventDefault(); changePassword(); });
+
+    loadClosures();
+    if (owner) loadUsers();
+
+    function saveSettings() {
+      var btn = document.getElementById('st-save');
+      if (btn) btn.disabled = true;
+      A.busy(true);
+      A.apiCall('saveSettings', {
+        markConfigured: true,
+        settings: {
+          stadium_name: val('st-name'), phone: val('st-phone'), address: val('st-address'),
+          currency: val('st-currency'), default_rate: val('st-rate'), default_deposit: val('st-deposit'),
+          default_slot_minutes: val('st-slot'), slot_step_minutes: val('st-step'),
+          min_duration_minutes: val('st-min'), max_duration_minutes: val('st-max'),
+          allow_overnight: chk('st-overnight'), allow_outside_hours: chk('st-outside'),
+          cancellation_policy: val('st-cancel'), payment_methods: val('st-methods'),
+          expense_types: val('st-extypes')
+        }
+      }).then(function (data) {
+        A.S.settings = data;
+        A.S.currency = (data.settings && data.settings.currency) || 'جنيه';
+        A.S.stadium = (data.settings && data.settings.stadium_name) || A.S.stadium;
+        A.S.configured = true;
+        document.getElementById('brand').textContent = A.S.stadium;
+        A.toast('تم حفظ الإعدادات', 'ok');
+        A.render();
+      }).catch(A.fail).finally(function () {
+        if (btn) btn.disabled = false;
+        A.busy(false);
+      });
+    }
+
+    function changePassword() {
+      if (val('pw-new').length < 6) { A.toast('كلمة المرور الجديدة قصيرة', 'warn'); return; }
+      A.busy(true);
+      A.apiCall('changePassword', { oldPassword: val('pw-old'), newPassword: val('pw-new') })
+        .then(function () {
+          A.toast('تم تغيير كلمة المرور', 'ok');
+          document.getElementById('pw-old').value = '';
+          document.getElementById('pw-new').value = '';
+        }).catch(A.fail).finally(function () { A.busy(false); });
+    }
+
+    function loadClosures() {
+      A.apiCall('listClosures', { from: A.addDaysStr(A.todayStr(), -30), to: A.addDaysStr(A.todayStr(), 180) })
+        .then(function (d) {
+          var box = document.getElementById('cl-list');
+          if (!box) return;
+          if (!d.closures.length) { box.innerHTML = '<div class="empty">مفيش إغلاقات مسجلة</div>'; return; }
+          box.innerHTML = '<div class="list">' + d.closures.map(function (c) {
+            return '<div class="item"><div class="main"><div class="title">' + A.fmtDate(c.date) + '</div>' +
+              '<div class="meta"><span>' + (c.allDay ? 'اليوم كله' : c.from + ' – ' + c.to) + '</span><span>' + esc(c.reason) + '</span></div></div>' +
+              '<div class="side"><button class="btn ghost sm" data-act="del-closure" data-id="' + esc(c.id) + '">إلغاء</button></div></div>';
+          }).join('') + '</div>';
+        }).catch(function () {});
+    }
+
+    function loadUsers() {
+      A.apiCall('listUsers', {}).then(function (d) {
+        var box = document.getElementById('us-list');
+        if (!box) return;
+        box.innerHTML = '<div class="list">' + d.users.map(function (u) {
+          return '<div class="item"><div class="main"><div class="title">' + esc(u.name) + ' ' +
+            (u.active ? '<span class="badge green">نشط</span>' : '<span class="badge red">موقوف</span>') + '</div>' +
+            '<div class="meta"><span>' + esc(u.username) + '</span><span>' + esc(u.roleLabel) + '</span>' +
+            (u.lastLogin ? '<span>آخر دخول ' + esc(String(u.lastLogin).slice(0, 16)) + '</span>' : '') + '</div></div>' +
+            '<div class="side"><button class="btn ghost sm" data-act="toggle-user" data-id="' + esc(u.id) + '" data-active="' + (u.active ? '0' : '1') + '">' +
+            (u.active ? 'إيقاف' : 'تنشيط') + '</button></div></div>';
+        }).join('') + '</div>';
+      }).catch(function () {});
+    }
+  };
+
+  /* ---------------- أحداث ---------------- */
+  window.ACTIONS['hr-add'] = function (el) {
+    collectHours();
+    var day = num(el.getAttribute('data-day'));
+    var same = hourRows.filter(function (r) { return r.day === day; });
+    var last = same[same.length - 1];
+    hourRows.push({ day: day, open: true, from: last ? last.to : '15:00', to: '' });
+    hourRows.sort(function (a, b) { return a.day - b.day; });
+    renderHoursTable(true);
+  };
+
+  window.ACTIONS['hr-del'] = function (el) {
+    collectHours();
+    hourRows.splice(num(el.getAttribute('data-idx')), 1);
+    renderHoursTable(true);
+  };
+
+  window.ACTIONS['save-hours'] = function () {
+    var hours = collectHours().filter(function (r) { return r.open || r.from || r.to; });
+    A.busy(true);
+    A.apiCall('saveHours', { hours: hours }).then(function (data) {
+      A.S.settings = data;
+      A.toast('تم حفظ ساعات العمل', 'ok');
+    }).catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  window.ACTIONS['del-closure'] = function (el) {
+    A.confirmBox('إلغاء إغلاق', 'هل تريد فتح الفترة دي للحجز مرة أخرى؟', 'فتح الفترة', false).then(function (ok) {
+      if (!ok) return;
+      A.busy(true);
+      A.apiCall('deleteClosure', { id: el.getAttribute('data-id') })
+        .then(function () { A.toast('تم إلغاء الإغلاق', 'ok'); A.render(); })
+        .catch(A.fail).finally(function () { A.busy(false); });
+    });
+  };
+
+  window.ACTIONS['del-pricing'] = function (el) {
+    A.busy(true);
+    A.apiCall('deletePricing', { id: el.getAttribute('data-id') })
+      .then(function (data) { A.S.settings = data; A.toast('تم الحذف', 'ok'); A.render(); })
+      .catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  window.ACTIONS['add-pricing'] = function () {
+    var body = '<div class="field"><label>اسم القاعدة</label><input id="pr-name" placeholder="مثال: ذروة المساء"></div>' +
+      '<div class="field"><label>النطاق</label><select id="pr-scope">' +
+      '<option value="الكل">كل الأوقات</option><option value="يوم أسبوع">يوم أسبوع معين</option><option value="تاريخ محدد">تاريخ محدد</option></select></div>' +
+      '<div class="field" id="pr-day-box" style="display:none"><label>اليوم</label><select id="pr-day">' +
+      A.DAYS.map(function (d, i) { return '<option value="' + i + '">' + d + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field" id="pr-date-box" style="display:none"><label>التاريخ</label><input type="date" id="pr-date" value="' + A.todayStr() + '"></div>' +
+      '<div class="field-row"><div class="field"><label>من</label><input type="time" id="pr-from" value="19:00"></div>' +
+      '<div class="field"><label>إلى</label><input type="time" id="pr-to" value="23:00"></div></div>' +
+      '<div class="field-row"><div class="field"><label>سعر الساعة</label><input type="number" id="pr-rate" min="0" step="1" value="250"></div>' +
+      '<div class="field"><label>الأولوية (الأعلى يفوز)</label><input type="number" id="pr-priority" value="0"></div></div>' +
+      '<div class="field"><label><input type="checkbox" id="pr-active" checked style="width:auto;margin-inline-end:6px"> مفعّلة</label></div>';
+
+    A.modal('قاعدة سعر جديدة', body, '<button class="btn ghost" data-x="no">إلغاء</button><button class="btn" data-x="yes">حفظ</button>');
+    var root = document.getElementById('modal-root');
+    root.querySelector('#pr-scope').addEventListener('change', function () {
+      root.querySelector('#pr-day-box').style.display = this.value === 'يوم أسبوع' ? 'block' : 'none';
+      root.querySelector('#pr-date-box').style.display = this.value === 'تاريخ محدد' ? 'block' : 'none';
+    });
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('savePricing', {
+        rule: {
+          name: val('pr-name') || 'قاعدة سعر', scope: val('pr-scope'),
+          day: val('pr-day'), date: val('pr-date'), from: val('pr-from'), to: val('pr-to'),
+          rate: num(val('pr-rate')), priority: num(val('pr-priority')), active: chk('pr-active')
+        }
+      }).then(function (data) {
+        A.S.settings = data;
+        A.closeModal();
+        A.toast('تم حفظ القاعدة', 'ok');
+        A.render();
+      }).catch(function (err) { A.fail(err); btn.disabled = false; }).finally(function () { A.busy(false); });
+    });
+  };
+
+  window.ACTIONS['add-user'] = function () {
+    var body = '<div class="field"><label>اسم المستخدم (بالإنجليزي)</label><input id="nu-username" autocapitalize="none" placeholder="ahmed"></div>' +
+      '<div class="field"><label>الاسم الظاهر</label><input id="nu-name" placeholder="أحمد مسؤول الحجوزات"></div>' +
+      '<div class="field"><label>كلمة المرور</label><input id="nu-pass" type="text" placeholder="6 حروف أو أرقام على الأقل"></div>' +
+      '<div class="field"><label>الدور</label><select id="nu-role">' +
+      '<option value="manager">مسؤول حجوزات (حجوزات ومدفوعات فقط)</option>' +
+      '<option value="owner">مالك الملعب (كل الصلاحيات)</option></select></div>';
+
+    A.modal('إضافة مستخدم', body, '<button class="btn ghost" data-x="no">إلغاء</button><button class="btn" data-x="yes">إضافة</button>');
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('saveUser', {
+        username: val('nu-username'), name: val('nu-name'), password: val('nu-pass'), role: val('nu-role')
+      }).then(function () {
+        A.closeModal();
+        A.toast('تم إضافة المستخدم', 'ok');
+        A.render();
+      }).catch(function (err) { A.fail(err); btn.disabled = false; }).finally(function () { A.busy(false); });
+    });
+  };
+
+  window.ACTIONS['show-log'] = function () {
+    A.busy(true);
+    A.apiCall('listLog', { limit: 50 }).then(function (d) {
+      var rows = d.log.map(function (l) {
+        return '<div class="kv"><span class="k">' + esc(String(l.at).slice(0, 16)) + ' — ' + esc(l.user) +
+          '<br><span style="font-size:10.5px">' + esc(l.action) + (l.details ? ' — ' + esc(String(l.details).slice(0, 80)) : '') + '</span></span>' +
+          '<span class="v" style="font-size:11px;font-weight:600">' + esc(l.entityId || '') + '</span></div>';
+      }).join('');
+      A.modal('سجل العمليات', rows || '<div class="empty">مفيش عمليات مسجلة</div>',
+        '<button class="btn ghost" data-close-log="1" style="grid-column:1 / -1">إغلاق</button>');
+      document.getElementById('modal-root').addEventListener('click', function (e) {
+        if (e.target.closest('[data-close-log]')) A.closeModal();
+      });
+    }).catch(A.fail).finally(function () { A.busy(false); });
+  };
+
+  window.ACTIONS['toggle-user'] = function (el) {
+    var active = el.getAttribute('data-active') === '1';
+    A.busy(true);
+    A.apiCall('setUserActive', { id: el.getAttribute('data-id'), active: active })
+      .then(function () { A.toast(active ? 'تم التنشيط' : 'تم الإيقاف', 'ok'); A.render(); })
+      .catch(A.fail).finally(function () { A.busy(false); });
+  };
+})();
+</script>
+
+<script>
+/* ============================================================
+   ملعب المليجي — واجهة السلاسل: الاعتذار عن أسبوع وإيقاف السلسلة.
+   ============================================================ */
+(function () {
+  'use strict';
+  var A = window.APP;
+  var esc = A.esc, money = A.money;
+
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+
+  /* ---------------- الاعتذار عن أسبوع ---------------- */
+  window.apologizeModal = function (b) {
+    var body = '<div class="notice info" style="margin-bottom:12px"><span>🙏</span><div>' +
+      'الاعتذار بيفتح <b>الأسبوع ده بس</b> لأي حد تاني. باقي أسابيع السلسلة تفضل زي ما هي، ' +
+      'ولو الفريق رجع قبل الميعاد تقدر تلغي الاعتذار.</div></div>' +
+      '<div class="kv"><span class="k">الأسبوع</span><span class="v">' + A.fmtDate(b.date) + '</span></div>' +
+      '<div class="kv"><span class="k">الوقت</span><span class="v"><span dir="ltr">' + b.from + ' – ' + b.to + '</span></span></div>' +
+      '<div class="field" style="margin-top:12px"><label>ملاحظة (اختياري)</label>' +
+      '<input id="ap-note" placeholder="مثال: الفريق مسافر"></div>' +
+      '<div class="notice warn"><span>ℹ️</span><div>ده مختلف عن «لم يحضر»: عدم الحضور بيخلي الساعة لصاحبها، والاعتذار هو اللي بيفتحها.</div></div>';
+
+    A.modal('اعتذار عن هذا الأسبوع', body,
+      '<button class="btn ghost" data-x="no">رجوع</button><button class="btn" data-x="yes">تأكيد الاعتذار</button>');
+
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      if (btn.getAttribute('data-x') === 'no') { A.closeModal(); return; }
+      btn.disabled = true;
+      A.busy(true);
+      A.apiCall('apologizeWeek', { bookingId: b.id, note: val('ap-note') })
+        .then(function () {
+          A.closeModal();
+          A.toast('تم تسجيل الاعتذار — الفترة معروضة للإيجار', 'ok');
+          window.openBookingModal(b.id);
+          if (A.S.route.indexOf('#/schedule') === 0) A.render();
+        })
+        .catch(function (err) { A.fail(err); btn.disabled = false; })
+        .finally(function () { A.busy(false); });
+    });
+  };
+
+  /* ---------------- إيقاف السلسلة من تاريخ ---------------- */
+  window.stopSeriesModal = function (series, booking) {
+    var suggested = booking ? booking.date : A.todayStr();
+    var body = '<div class="notice warn" style="margin-bottom:12px"><span>⏸️</span><div>' +
+      'الإيقاف بيلغي الأسابيع <b>من التاريخ اللي تختاره</b> ويسيب اللي قبله زي ما هو. ' +
+      'الحجوزات ما بتتحذفش — بتتسجل ملغاة بسبب.</div></div>' +
+      '<div class="kv"><span class="k">السلسلة</span><span class="v" style="font-size:12px">' + esc(series.id) + '</span></div>' +
+      '<div class="kv"><span class="k">الموعد الثابت</span><span class="v">' + esc(series.weekday) + ' <span dir="ltr">' +
+      esc(series.from) + ' – ' + esc(series.to) + '</span></span></div>' +
+      '<div class="field" style="margin-top:12px"><label>إيقاف من تاريخ</label>' +
+      '<input type="date" id="ss-from" value="' + suggested + '"></div>' +
+      '<div class="field"><label>السبب *</label><input id="ss-reason" placeholder="مثال: الفريق ساب الساعة"></div>';
+
+    A.modal('إيقاف السلسلة', body,
+      '<button class="btn ghost" data-x="no">رجوع</button><button class="btn danger" data-x="yes">إيقاف من التاريخ ده</button>' +
+      '<button class="btn ghost" data-x="all" style="grid-column:1 / -1">إلغاء السلسلة كلها (بما فيها الأسابيع السابقة)</button>');
+
+    var root = document.getElementById('modal-root');
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-x]');
+      if (!btn) return;
+      var action = btn.getAttribute('data-x');
+      if (action === 'no') { A.closeModal(); return; }
+      var reason = val('ss-reason').trim();
+      if (!reason) { A.toast('اكتب سبب الإيقاف', 'warn'); return; }
+      btn.disabled = true;
+      A.busy(true);
+      if (action === 'all') {
+        A.apiCall('cancelSeries', { seriesId: series.id, reason: reason })
+          .then(function (r) {
+            A.closeModal();
+            A.toast('تم إلغاء السلسلة — ' + r.cancelled + ' حجز ملغي', 'ok');
+            A.render();
+          })
+          .catch(function (err) { A.fail(err); btn.disabled = false; })
+          .finally(function () { A.busy(false); });
+        return;
+      }
+      A.apiCall('stopSeries', { seriesId: series.id, fromDate: val('ss-from'), reason: reason })
+        .then(function (r) {
+          A.closeModal();
+          A.toast('تم إيقاف السلسلة — ' + r.cancelled + ' حجز ملغي من ' + A.fmtShort(r.fromDate), 'ok');
+          A.render();
+        })
+        .catch(function (err) { A.fail(err); btn.disabled = false; })
+        .finally(function () { A.busy(false); });
+    });
+  };
+})();
+</script>
+
+
+  <script>
+    /* رابط الخادم (Apps Script Web App) — لا يحتوي أي أسرار */
+    window.API_URL = "https://script.google.com/macros/s/AKfycbx0z1-g1a1LofhS06mA5qh0cHJYe_blvKOP4-wqIhqX-hZGK2tU6AGwnjKTxMfz0Z_l-w/exec";
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }
+          if (window.__mlgReloading) return;
+          window.__mlgReloading = true;
+          location.reload();
+        });
+      });
+    }
+  </script>
+</body>
+</html>
