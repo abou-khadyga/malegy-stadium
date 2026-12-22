@@ -372,7 +372,7 @@ table.data tr:last-child td{border-bottom:none}
     stadium: 'ملعب المليجي لكرة القدم', configured: true, loading: 0
   };
   /* رقم نسخة التطبيق — بيتقارن مع version.json عشان أي جهاز شغال على نسخة قديمة يحدّث نفسه فورًا */
-  var BUILD = '2026-12-22.0635';
+  var BUILD = '2026-12-22.0845';
   var NAV = [
     { hash: '#/today', label: 'مباريات اليوم', icon: '⚽' },
     { hash: '#/dashboard', label: 'الرئيسية', icon: '🏠' },
@@ -590,12 +590,15 @@ table.data tr:last-child td{border-bottom:none}
   }
 
   function rawApiCall(action, payload) {
+    /* بنسجّل التوكن اللي النداء اتبعت بيه. لو ردّ «الجلسة منتهية» بعد ما التوكن اتغيّر (يعني المستخدم
+       دخل بحساب تاني في النص)، ما نطيّرش الجلسة الجديدة — ده اللي كان بيخلي الدخول يفشل من أول محاولة. */
+    var usedToken = S.token || '';
     return transport(action, payload || {}).then(function (res) {
       if (!res) throw new Error('رد غير متوقع من الخادم');
       if (res.ok === false) {
         var err = new Error((res.error && res.error.message) || 'خطأ غير معروف');
         err.code = res.error && res.error.code;
-        if (err.code === 'UNAUTHENTICATED') forceLogout(err.message);
+        if (err.code === 'UNAUTHENTICATED' && usedToken && usedToken === (S.token || '')) forceLogout(err.message);
         throw err;
       }
       return res.data;
@@ -756,11 +759,12 @@ table.data tr:last-child td{border-bottom:none}
     buildNavs();
   }
   function forceLogout(msg) {
+    var had = !!S.token;   /* ما نعرضش «الجلسة منتهية» لو أصلاً مفيش جلسة */
     S.token = null; S.user = null;
     try { localStorage.removeItem('malegy_token'); } catch (e) {}
     if (window.MalegyOffline && window.MalegyOffline.clear) { try { window.MalegyOffline.clear(); } catch (e2) {} }
     showLogin();
-    if (msg) toast(msg, 'warn');
+    if (msg && had) toast(msg, 'warn');
   }
   function logout() {
     /* الخروج فوري على الجهاز: بنبعت إبلاغ للسيرفر في الخلفية من غير ما نستنى الرد.
