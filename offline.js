@@ -725,6 +725,8 @@
   /* ---------------- تحميل مسبق للشاشات المهمة ---------------- */
   function prefetch(force) {
     if (offlineNow()) return Promise.resolve(false);
+    /* من غير توكن مفيش فايدة من التحميل المسبق — ونداءاته بترجع «الجلسة منتهية» وبتلخبط الدخول */
+    try { if (!ctx || !ctx.getS || !ctx.getS() || !ctx.getS().token) return Promise.resolve(false); } catch (e) { return Promise.resolve(false); }
     var last = num(state.lastPrefetch, 0);
     if (!force && Date.now() - last < 30 * 60 * 1000) return Promise.resolve(false);
     state.lastPrefetch = Date.now();
@@ -867,6 +869,7 @@
   function sync(opts) {
     opts = opts || {};
     if (state.syncing) return Promise.resolve({ already: true });
+    try { if (!ctx || !ctx.getS || !ctx.getS() || !ctx.getS().token) return Promise.resolve({ noAuth: true }); } catch (e) { return Promise.resolve({ noAuth: true }); }
     if (offlineNow() && !opts.force) {
       if (ctx && ctx.toast) ctx.toast('مفيش نت لسه — هيتزامن أوتوماتيك أول ما يرجع', 'warn');
       return Promise.resolve({ offline: true });
