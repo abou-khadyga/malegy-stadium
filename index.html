@@ -370,6 +370,8 @@ table.data tr:last-child td{border-bottom:none}
     token: null, user: null, settings: null, route: '', currency: 'جنيه',
     stadium: 'ملعب المليجي لكرة القدم', configured: true, loading: 0
   };
+  /* رقم نسخة التطبيق — بيتقارن مع version.json عشان أي جهاز شغال على نسخة قديمة يحدّث نفسه فورًا */
+  var BUILD = '2026-12-22.0625';
   var NAV = [
     { hash: '#/today', label: 'مباريات اليوم', icon: '⚽' },
     { hash: '#/dashboard', label: 'الرئيسية', icon: '🏠' },
@@ -708,6 +710,7 @@ table.data tr:last-child td{border-bottom:none}
     $('#login-screen').style.display = 'flex';
   }
   function showApp() {
+    if (!S.token) { showLogin(); return; }   /* لو خرج من الحساب، ما نرجّعش الشاشة تاني */
     $('#login-screen').style.display = 'none';
     $('#app').style.display = 'block';
     $('#user-name').textContent = (S.user && S.user.name) || '';
@@ -722,9 +725,12 @@ table.data tr:last-child td{border-bottom:none}
     if (msg) toast(msg, 'warn');
   }
   function logout() {
-    apiCall('logout', {}).catch(function () {}).then(function () {
-      forceLogout('تم تسجيل الخروج');
-    });
+    /* الخروج فوري على الجهاز: بنبعت إبلاغ للسيرفر في الخلفية من غير ما نستنى الرد.
+       قبل كده كان بيستنى رد السيرفر (٣–١٠ ثواني) فالزرار كان بيبان كأنه مش شغال. */
+    var sent = null;
+    try { sent = rawApiCall('logout', {}); } catch (e) { sent = null; }
+    if (sent && sent.catch) sent.catch(function () {});
+    forceLogout('تم تسجيل الخروج');
   }
 
   function login(username, password) {
@@ -1130,17 +1136,20 @@ table.data tr:last-child td{border-bottom:none}
         '<div class="kv"><span class="k">الاسم</span><span class="v">' + esc(S.user ? S.user.name : '') + '</span></div>' +
         '<div class="kv"><span class="k">اسم المستخدم</span><span class="v">' + esc(S.user ? S.user.username : '') + '</span></div>' +
         '<div class="kv"><span class="k">الدور</span><span class="v">' + (S.user && S.user.role === 'owner' ? 'مالك الملعب' : 'مسؤول حجوزات') + '</span></div>' +
+        '<div class="kv"><span class="k">نسخة التطبيق</span><span class="v" style="font-size:12px" dir="ltr">' + esc(BUILD) + '</span></div>' +
         '<div class="kv"><span class="k">حالة الأوفلاين</span><span class="v" style="font-size:12px">' + esc(offLine) + '</span></div>',
         '<button class="btn ghost" data-close2="1">إغلاق</button><button class="btn soft" data-act="install">تثبيت التطبيق</button><button class="btn danger" data-act="logout">تسجيل الخروج</button>');
-      $('#modal-root').addEventListener('click', function (e) {
-        if (e.target.closest('[data-close2]')) { closeModal(); return; }
-        if (e.target.closest('[data-act="logout"]')) { closeModal(); logout(); return; }
-        if (e.target.closest('[data-act="install"]')) { closeModal(); promptInstall(); return; }
-      });
+    });
+    /* مستمع واحد ثابت لنافذة الحساب — قبل كده كان بيتضاف من جديد مع كل ضغطة على الأفاتار */
+    $('#modal-root').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close2]')) { closeModal(); return; }
+      if (e.target.closest('[data-act="logout"]')) { closeModal(); logout(); return; }
+      if (e.target.closest('[data-act="install"]')) { closeModal(); promptInstall(); return; }
     });
     document.getElementById('view').addEventListener('click', onViewClick);
     window.addEventListener('hashchange', render);
     initInstall();
+    checkBuild();
 
     var bootReady = offlineInit && offlineInit.then
       ? Promise.race([offlineInit.catch(function () {}), new Promise(function (res) { setTimeout(res, 1200); })])
@@ -1176,6 +1185,7 @@ table.data tr:last-child td{border-bottom:none}
       loadSettings().catch(function () { return null; })
     ])
       .then(function (r) {
+        if (!S.token) return;   /* خرج من الحساب وهو لسه بيحمّل — ما نرجعوش */
         S.user = r[0].user;
         showApp();
         render();
@@ -1197,6 +1207,20 @@ table.data tr:last-child td{border-bottom:none}
     }
   }
 
+  /* ---------------- نسخة التطبيق ---------------- */
+  function checkBuild() {
+    if (!window.fetch || !navigator.onLine) return;
+    fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.build || j.build === BUILD) return;
+        var k = 'malegy_reloaded_' + j.build;
+        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+        location.reload();   /* الجهاز شغال على نسخة قديمة — نحدّثه مرة واحدة */
+      })
+      .catch(function () {});
+  }
+
   /* ---------------- تصدير للوحدات التانية ---------------- */
   window.APP = {
     S: S, apiCall: apiCall, busy: busy, toast: toast, fail: fail, modal: modal, closeModal: closeModal,
@@ -1204,7 +1228,7 @@ table.data tr:last-child td{border-bottom:none}
     dayName: dayName, todayStr: todayStr, addDaysStr: addDaysStr, uuid: uuid, debounce: debounce,
     go: go, printHTML: printHTML, csvDownload: csvDownload, stat: stat, statusBadge: statusBadge,
     payBadge: payBadge, bookingItem: bookingItem, DAYS: DAYS, MONTHS: MONTHS, pad: pad,
-    render: render, loadSettings: loadSettings, promptInstall: promptInstall, IS_STANDALONE: IS_STANDALONE
+    render: render, loadSettings: loadSettings, promptInstall: promptInstall, IS_STANDALONE: IS_STANDALONE, BUILD: BUILD
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -2411,7 +2435,7 @@ table.data tr:last-child td{border-bottom:none}
 
     // عن النظام
     h += '<div class="card"><h3>ℹ️ عن النظام</h3>' +
-      '<div class="kv"><span class="k">الإصدار</span><span class="v">1.0.0</span></div>' +
+      '<div class="kv"><span class="k">الإصدار</span><span class="v" dir="ltr">' + esc(A.BUILD || '') + '</span></div>' +
       '<div class="kv"><span class="k">حسابك</span><span class="v">' + esc(A.S.user ? A.S.user.username : '') + ' (' + (owner ? 'مالك الملعب' : 'مسؤول حجوزات') + ')</span></div>' +
       '<div class="kv"><span class="k">البيانات</span><span class="v">Google Sheets — حساب المنظمة</span></div>' +
       '<div class="kv"><span class="k">المنطقة الزمنية</span><span class="v">Africa/Cairo</span></div>' +
