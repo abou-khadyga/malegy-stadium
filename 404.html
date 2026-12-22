@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملعب المليجي — جاري التحديث</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:radial-gradient(circle at 50% 0%,#1e7a44 0%,#0b3d20 55%,#082d18 100%);color:#fff;font-family:'Segoe UI','Noto Kufi Arabic',Tahoma,system-ui,sans-serif;text-align:center;padding:24px}
+  .card{background:#fff;color:#0f172a;border-radius:22px;padding:28px 22px;max-width:420px;width:100%;box-shadow:0 10px 30px rgba(15,23,42,.25)}
+  .logo{width:74px;height:74px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:#dcfce7;font-size:36px}
+  h1{font-size:18px;margin:0 0 8px}
+  p{color:#64748b;font-size:13px;margin:0 0 16px}
+  a{display:block;background:#166534;color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">⚽</div>
+    <h1>ملعب المليجي لكرة القدم</h1>
+    <p id="msg">جاري تحديث التطبيق… ثانية واحدة</p>
+    <a id="go" href="/malegy-stadium/">افتح التطبيق</a>
+  </div>
+<script>
+  var n = 0;
+  function retry() {
+    n++;
+    if (n > 40) { document.getElementById('msg').textContent = 'في مشكلة في الاتصال — اضغط الزرار تحت.'; return; }
+    fetch('/malegy-stadium/index.html?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (r.ok) location.replace('/malegy-stadium/'); else setTimeout(retry, 1500); })
+      .catch(function () { setTimeout(retry, 1500); });
+  }
+  setTimeout(retry, 800);
+</script>
+</body>
+</html>
