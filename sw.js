@@ -3,7 +3,7 @@
    • الملفات الثابتة: من الكاش فورًا مع تحديث في الخلفية.
    • طلبات الخادم (Apps Script) ما تتخزّنش أبدًا — بيانات حيّة.
 */
-const CACHE = 'malegy-stadium-v14';
+const CACHE = 'malegy-stadium-v15';
 const SHELL = [
   './',
   './index.html',
@@ -68,6 +68,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;   /* طلبات الخادم لا تلمسها */
   if (e.request.method !== 'GET') return;
+
+  /* ملف النسخة: دايمًا من الشبكة عشان نقدر نعرف إن فيه تحديث */
+  if (url.pathname.endsWith('/version.json')) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }));
+    return;
+  }
 
   /* صفحة التطبيق: شبكة أولًا وبعدها كاش */
   if (e.request.mode === 'navigate' || url.pathname.endsWith('/malegy-stadium/') || url.pathname.endsWith('/index.html')) {
